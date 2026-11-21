@@ -1,0 +1,121 @@
+@import "tailwindcss";
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+
+  :root {
+    --background: #ffffff;
+    --foreground: #0a0a0a;
+    --card: #ffffff;
+    --card-foreground: #0a0a0a;
+    --popover: #ffffff;
+    --popover-foreground: #0a0a0a;
+    --primary: #171717;
+    --primary-foreground: #fafafa;
+    --secondary: #f5f5f5;
+    --secondary-foreground: #171717;
+    --muted: #f5f5f5;
+    --muted-foreground: #737373;
+    --accent: #f5f5f5;
+    --accent-foreground: #171717;
+    --destructive: #e40014;
+    --border: #e5e5e5;
+    --border-illustration: #e5e5e599;
+    --input: #e5e5e5;
+    --ring: #a1a1a1;
+
+    /* ELI Brand Palette: Federal Supreme Navy & Cobalt */
+    --brand: #1e3a8a;
+    --brand-foreground: #fafafa;
+    --brand-muted: #eff6ff;
+    --brand-accent: #2563eb;
+    --brand-accent-foreground: #ffffff;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+      "Helvetica Neue", Arial, sans-serif;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-muted: var(--brand-muted);
+  --color-brand-accent: var(--brand-accent);
+}
+
+/* Dot Grid Background with Subtle Radial Mask */
+.bg-grid {
+  background-image: radial-gradient(
+    circle at center,
+    rgba(10, 10, 10, 0.08) 1px,
+    transparent 1.4px
+  );
+  background-size: 22px 22px;
+  -webkit-mask-image: radial-gradient(
+    90% 70% at 50% 30%,
+    #000 35%,
+    transparent 100%
+  );
+  mask-image: radial-gradient(
+    90% 70% at 50% 30%,
+    #000 35%,
+    transparent 100%
+  );
+}
+
+/* ELI Judicial Navy & Ice Blue Gradient */
+.bg-brand-gradient {
+  background-image: linear-gradient(to bottom right, #f0f7ff, #dbeafe);
+}
+
+/* Editorial Serif font */
+.font-serif {
+  font-family: "Georgia", "Cambria", "Times New Roman", "Times", serif;
+}
+
+/* Hide scrollbar utility */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Subtle transitions */
+a,
+button {
+  transition-property: color, background-color, border-color,
+    text-decoration-color, fill, stroke, opacity, box-shadow, transform;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}

@@ -1,0 +1,404 @@
+/**
+ * Typed client & SSE stream consumer for Ethiopian Legal Intelligence (ELI) Backend API.
+ * Zero mock data — connects directly to FastAPI + PostgreSQL/pgvector (`corpus_live`).
+ */
+
+export const ELI_API_BASE =
+  process.env.NEXT_PUBLIC_ELI_API_URL?.replace(/\/$/, "") ||
+  "http://localhost:8001/api/v1";
+
+export interface RelatedAuthority {
+  relation_type: string;
+  direction: "INCOMING" | "OUTGOING";
+  related_passage_key: string;
+  related_passage_id: string | null;
+  proof_doc_id: string | null;
+  proof_article_number: string | null;
+  proof_pdf_page: number | null;
+  verbatim_quote: string | null;
+}
+
+export interface RetrievedPassage {
+  passage_id: string;
+  canonical_passage_key: string;
+  corpus_version: string;
+  doc_code: string;
+  doc_title_am: string | null;
+  doc_title_en: string | null;
+  official_number: string | null;
+  jurisdiction_code: string;
+  hierarchy_level: number;
+  hierarchy_path: string | null;
+  passage_type: string;
+  article_number: string | null;
+  heading_am: string | null;
+  heading_en: string | null;
+  text_am: string | null;
+  text_en: string | null;
+  matched_chunk_text: string | null;
+  clean_excerpt?: string | null;
+  source_pdf_filename: string | null;
+  source_pdf_relpath: string | null;
+  pdf_page_start: number | null;
+  pdf_page_end: number | null;
+  legal_status: string;
+  keycite_signal: string;
+  retrieval_score: number;
+  vector_similarity: number | null;
+  extra_metadata: Record<string, unknown> | null;
+  related_authorities: RelatedAuthority[];
+}
+
+export interface VerifiedCitation {
+  citation_index: number;
+  passage_id: string;
+  canonical_passage_key: string;
+  corpus_version: string;
+  doc_code: string;
+  doc_title_en: string | null;
+  doc_title_am: string | null;
+  article_number: string | null;
+  cassation_file_number: string | null;
+  legal_status: string;
+  keycite_signal: string;
+  source_pdf_filename: string | null;
+  source_pdf_relpath: string | null;
+  pdf_page_start: number | null;
+  pdf_page_end: number | null;
+  claimed_statement: string;
+  quoted_excerpt: string;
+  retrieval_score: number;
+}
+
+export interface RetrievalTimingsMs {
+  parse_ms: number;
+  embed_ms: number;
+  search_ms: number;
+  graph_ms: number;
+  total_ms: number;
+}
+
+export interface ReasoningTimingsMs {
+  retrieval: RetrievalTimingsMs;
+  generation_ms: number;
+  total_ms: number;
+}
+
+export type ResearchMode = "auto" | "fast" | "deep";
+
+export interface LegalAnswer {
+  query_id: string | null;
+  session_id: string | null;
+  research_mode: string;
+  sub_questions: string[];
+  query: string;
+  corpus_version: string;
+  model_name: string;
+  abstained: boolean;
+  abstention_reason: string | null;
+  answer_markdown: string;
+  citations: VerifiedCitation[];
+  retrieved_passages: RetrievedPassage[];
+  timings_ms: ReasoningTimingsMs;
+}
+
+export interface ResearchSessionSummary {
+  session_id: string;
+  title: string;
+  turn_count: number;
+  last_model: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SessionTurnDetail {
+  query_id: string;
+  turn_index: number;
+  research_mode: string;
+  query: string;
+  query_language: string;
+  corpus_version: string | null;
+  model_name: string | null;
+  abstained: boolean;
+  abstention_reason: string | null;
+  answer_markdown: string;
+  latency_ms: number | null;
+  created_at: string;
+  citations: VerifiedCitation[];
+}
+
+export interface ResearchSessionDetail {
+  session_id: string;
+  title: string;
+  created_at: string;
+  updated_at: string;
+  turns: SessionTurnDetail[];
+}
+
+export interface ResearchHistoryItem {
+  query_id: string;
+  query_text: string;
+  query_language: string;
+  abstained: boolean;
+  model_name: string | null;
+  latency_ms: number | null;
+  citation_count: number;
+  created_at: string;
+}
+
+export interface SavedResearchDetail {
+  query_id: string;
+  query: string;
+  query_language: string;
+  corpus_version: string | null;
+  model_name: string | null;
+  abstained: boolean;
+  abstention_reason: string | null;
+  answer_markdown: string;
+  latency_ms: number | null;
+  created_at: string;
+  citations: VerifiedCitation[];
+}
+
+export interface CorpusDocumentItem {
+  id: string;
+  doc_code: string;
+  title_am: string | null;
+  title_en: string | null;
+  official_number: string | null;
+  jurisdiction_code: string;
+  hierarchy_level: number;
+  legal_status: string;
+  keycite_signal: string;
+  source_pdf_filename: string | null;
+  source_pdf_relpath: string | null;
+  publication_date: string | null;
+  passage_count: number;
+}
+
+export interface StreamStatusPayload {
+  phase: "planning" | "retrieving" | "auditing" | "drafting" | "verifying";
+  message: string;
+}
+
+export interface StreamPlanPayload {
+  mode: "fast" | "deep";
+  condensed_query: string;
+  sub_questions: string[];
+}
+
+export interface StreamAuthoritiesPayload {
+  corpus_version: string;
+  count: number;
+  language: string;
+  timings_ms: RetrievalTimingsMs;
+  audit_notes?: string[];
+  passages: RetrievedPassage[];
+}
+
+export interface StreamHandlers {
+  onStatus?: (payload: StreamStatusPayload) => void;
+  onPlan?: (payload: StreamPlanPayload) => void;
+  onAuthorities?: (payload: StreamAuthoritiesPayload) => void;
+  onAnswer?: (answer: LegalAnswer) => void;
+  onDone?: (payload: { session_id: string | null; query_id: string | null }) => void;
+  onError?: (message: string) => void;
+}
+
+export async function streamResearchAnswer(
+  query: string,
+  handlers: StreamHandlers,
+  options?: {
+    sessionId?: string | null;
+    mode?: ResearchMode;
+    signal?: AbortSignal;
+  }
+): Promise<void> {
+  const response = await fetch(`${ELI_API_BASE}/research/answer/stream`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      query,
+      session_id: options?.sessionId || null,
+      mode: options?.mode || "auto",
+    }),
+    signal: options?.signal,
+  });
+
+  if (!response.ok || !response.body) {
+    const text = await response.text().catch(() => "");
+    throw new Error(
+      `ELI API error (${response.status}): ${text || response.statusText}`
+    );
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder("utf-8");
+  let buffer = "";
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+
+    const frames = buffer.split("\n\n");
+    buffer = frames.pop() ?? "";
+
+    for (const frame of frames) {
+      if (!frame.trim()) continue;
+      let eventName = "message";
+      const dataLines: string[] = [];
+
+      for (const line of frame.split("\n")) {
+        if (line.startsWith("event:")) {
+          eventName = line.slice(6).trim();
+        } else if (line.startsWith("data:")) {
+          dataLines.push(line.slice(5).trim());
+        }
+      }
+
+      if (dataLines.length === 0) continue;
+      const rawJson = dataLines.join("\n");
+      try {
+        const parsed = JSON.parse(rawJson);
+        if (eventName === "status") handlers.onStatus?.(parsed);
+        else if (eventName === "plan") handlers.onPlan?.(parsed);
+        else if (eventName === "authorities") handlers.onAuthorities?.(parsed);
+        else if (eventName === "answer") handlers.onAnswer?.(parsed);
+        else if (eventName === "done") handlers.onDone?.(parsed);
+        else if (eventName === "error")
+          handlers.onError?.(parsed?.message || "Unknown streaming error");
+      } catch {
+        // Ignore malformed SSE chunk
+      }
+    }
+  }
+}
+
+export async function fetchResearchSessions(
+  limit = 30
+): Promise<ResearchSessionSummary[]> {
+  const res = await fetch(`${ELI_API_BASE}/research/sessions?limit=${limit}`, {
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`Failed to fetch sessions (${res.status})`);
+  return res.json();
+}
+
+export async function fetchResearchSession(
+  sessionId: string
+): Promise<ResearchSessionDetail> {
+  const res = await fetch(`${ELI_API_BASE}/research/sessions/${sessionId}`, {
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`Session not found (${res.status})`);
+  return res.json();
+}
+
+export async function compactResearchSession(sessionId: string): Promise<{
+  session_id: string;
+  compacted: boolean;
+  compacted_up_to_turn: number;
+  summary_preview: string | null;
+}> {
+  const res = await fetch(
+    `${ELI_API_BASE}/research/sessions/${sessionId}/compact`,
+    { method: "POST" }
+  );
+  if (!res.ok) throw new Error(`Failed to compact session (${res.status})`);
+  return res.json();
+}
+
+export interface PendingNewSession {
+  query: string;
+  mode: ResearchMode;
+}
+
+const pendingSessions = new Map<string, PendingNewSession>();
+
+export function setPendingNewSession(
+  sessionId: string,
+  payload: PendingNewSession
+): void {
+  pendingSessions.set(sessionId, payload);
+}
+
+export function peekPendingNewSession(
+  sessionId: string
+): PendingNewSession | null {
+  return pendingSessions.get(sessionId) ?? null;
+}
+
+export function clearPendingNewSession(sessionId: string): void {
+  pendingSessions.delete(sessionId);
+}
+
+export async function fetchResearchHistory(
+  limit = 30
+): Promise<ResearchHistoryItem[]> {
+  const res = await fetch(`${ELI_API_BASE}/research/history?limit=${limit}`, {
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`Failed to fetch history (${res.status})`);
+  return res.json();
+}
+
+export async function fetchSavedResearchQuery(
+  queryId: string
+): Promise<SavedResearchDetail> {
+  const res = await fetch(`${ELI_API_BASE}/research/queries/${queryId}`, {
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`Query not found (${res.status})`);
+  return res.json();
+}
+
+export async function fetchCorpusDocuments(): Promise<CorpusDocumentItem[]> {
+  const res = await fetch(`${ELI_API_BASE}/research/documents`, {
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`Failed to fetch documents (${res.status})`);
+  return res.json();
+}
+
+export interface PassageDetail {
+  passage_id: string;
+  canonical_passage_key: string;
+  doc_code: string;
+  doc_title_en: string | null;
+  doc_title_am: string | null;
+  official_number: string | null;
+  hierarchy_level: number;
+  passage_type: string;
+  article_number: string | null;
+  heading_am: string | null;
+  heading_en: string | null;
+  text_am: string | null;
+  text_en: string | null;
+  legal_status: string;
+  keycite_signal: string;
+  source_pdf_filename: string | null;
+  source_pdf_relpath: string | null;
+  pdf_page_start: number | null;
+  pdf_page_end: number | null;
+  cassation_file_number: string | null;
+  legal_holding_am: string | null;
+  petitioner: string | null;
+  respondent: string | null;
+  decision_date_ethiopian: string | null;
+  bench_judge_count: number | null;
+}
+
+const passageDetailCache = new Map<string, PassageDetail>();
+
+export async function fetchPassageDetail(
+  passageId: string
+): Promise<PassageDetail> {
+  const cached = passageDetailCache.get(passageId);
+  if (cached) return cached;
+  const res = await fetch(`${ELI_API_BASE}/research/passages/${passageId}`);
+  if (!res.ok) throw new Error(`Failed to load passage (${res.status})`);
+  const data: PassageDetail = await res.json();
+  passageDetailCache.set(passageId, data);
+  return data;
+}
