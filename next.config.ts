@@ -1,6 +1,19 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  async rewrites() {
+    const backendOrigin = (
+      process.env.ELI_BACKEND_ORIGIN ||
+      process.env.NEXT_PUBLIC_ELI_API_URL?.replace(/\/api\/v1\/?$/, "") ||
+      "http://localhost:8001"
+    ).replace(/\/$/, "");
+    return [
+      {
+        source: "/api/v1/:path*",
+        destination: `${backendOrigin}/api/v1/:path*`,
+      },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {

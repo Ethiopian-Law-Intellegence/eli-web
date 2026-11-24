@@ -3,12 +3,14 @@
 import React from "react";
 import { PdfViewerToolbar } from "./PdfViewerToolbar";
 import { Info } from "lucide-react";
+import { PdfViewer } from "./PdfViewer";
 
 interface PdfSplitViewerProps {
   pdfUrl: string;
   page: number;
   title: string;
   onClose: () => void;
+  highlightTexts?: Array<string | null | undefined>;
 }
 
 export function PdfSplitViewer({
@@ -16,6 +18,7 @@ export function PdfSplitViewer({
   page,
   title,
   onClose,
+  highlightTexts,
 }: PdfSplitViewerProps) {
   return (
     <div className="w-full lg:w-1/2 flex flex-col bg-[#101216] border-l border-[#21252f] h-full shadow-2xl animate-in slide-in-from-right duration-200">
@@ -41,12 +44,8 @@ export function PdfSplitViewer({
       </div>
 
       {/* Real PDF Embed */}
-      <div className="flex-1 w-full h-full min-h-0 bg-[#0e1013]">
-        <iframe
-          src={`${pdfUrl}#page=${page}&view=FitH`}
-          className="w-full h-full border-none"
-          title={title || "Federal Negarit Gazetta"}
-        />
+      <div className="flex-1 w-full min-h-0 flex flex-col">
+        <PdfViewer url={pdfUrl} initialPage={page} highlightTexts={highlightTexts} />
       </div>
     </div>
   );

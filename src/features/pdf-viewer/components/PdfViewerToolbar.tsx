@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Download, ExternalLink, FileText, X } from "lucide-react";
+import { FileText, X } from "lucide-react";
 
 interface PdfViewerToolbarProps {
   title: string;
@@ -31,26 +31,6 @@ export function PdfViewerToolbar({
       </div>
 
       <div className="flex items-center gap-1.5 shrink-0">
-        <a
-          href={`${pdfUrl}#page=${page}`}
-          target="_blank"
-          rel="noreferrer"
-          title="Open in new tab"
-          className="inline-flex items-center justify-center gap-1 h-7 text-xs px-2.5 rounded-md border border-[#2b313d] bg-[#1c202a] hover:bg-[#252b38] text-white shadow-xs font-medium transition-colors"
-        >
-          <span>External</span>
-          <ExternalLink className="size-3" />
-        </a>
-
-        <a
-          href={pdfUrl}
-          download
-          title="Download official PDF"
-          className="inline-flex items-center justify-center gap-1 h-7 text-xs px-2.5 rounded-md border border-[#2b313d] bg-[#1c202a] hover:bg-[#252b38] text-white shadow-xs font-medium transition-colors"
-        >
-          <Download className="size-3" />
-          <span className="hidden sm:inline">Download</span>
-        </a>
 
         <button
           onClick={onClose}

@@ -119,3 +119,22 @@ button {
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   transition-duration: 150ms;
 }
+
+/* ---- ELI custom PDF viewer ---- */
+.eli-pdf .react-pdf__Page__canvas { display: block; user-select: none; -webkit-user-drag: none; }
+.eli-pdf .textLayer ::selection { background: rgba(45, 212, 191, 0.35); }
+.eli-pdf mark.eli-hl {
+  color: transparent;
+  background: rgba(250, 204, 21, 0.42);
+  box-shadow: 0 0 0 1px rgba(234, 179, 8, 0.55), 0 0 10px rgba(250, 204, 21, 0.45);
+  border-radius: 2px;
+  margin: -1px;
+  padding: 1px;
+  animation: eli-hl-pulse 1.6s ease-out 2;
+}
+@keyframes eli-hl-pulse {
+  0% { box-shadow: 0 0 0 1px rgba(234,179,8,.55), 0 0 0 rgba(250,204,21,0); }
+  50% { box-shadow: 0 0 0 2px rgba(234,179,8,.8), 0 0 18px rgba(250,204,21,.7); }
+  100% { box-shadow: 0 0 0 1px rgba(234,179,8,.55), 0 0 10px rgba(250,204,21,.45); }
+}
+@media print { .eli-pdf { display: none !important; } }

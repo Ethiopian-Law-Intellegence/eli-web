@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Minimize2, Check, Loader2 } from "lucide-react";
 import { ResearchEmptyState } from "@/features/research/components/ResearchEmptyState";
 import { ResearchInputBox } from "@/features/research/components/ResearchInputBox";
+import { useAuth } from "@/features/auth/context/AuthContext";
 import {
   LiveResearchView,
   EvidenceSplitPanel,
@@ -15,6 +16,7 @@ import {
   compactResearchSession,
   setPendingNewSession,
   streamResearchAnswer,
+  undoSessionTurns,
   type LegalAnswer,
   type ResearchMode,
   type RetrievedPassage,
@@ -67,6 +69,13 @@ export function MultiTurnThreadView({
   onResetToNew,
 }: MultiTurnThreadViewProps) {
   const router = useRouter();
+  const {
+    authenticated,
+    guestFreeTurns,
+    guestTurnsUsed,
+    openLoginModal,
+    recordGuestTurn,
+  } = useAuth();
   const isLight = resolvedTheme === "light";
   const [sessionId, setSessionId] = useState<string | null>(initialSessionId);
   const [turns, setTurns] = useState<ThreadTurn[]>(initialTurns);
@@ -194,14 +203,28 @@ export function MultiTurnThreadView({
     const trimmed = rawQuery.trim();
     if (!trimmed) return;
 
+    // Try-First guest limit (default 3 free questions before prompting Telegram Login)
+    if (!authenticated && guestTurnsUsed >= guestFreeTurns) {
+      openLoginModal(
+        `You've used your ${guestFreeTurns} free guest questions. Continue with Telegram to keep researching and save your private case history.`
+      );
+      return;
+    }
+
     // On /research (no session yet): hand off cleanly via real Next.js App Router navigation!
     if (!sessionId) {
       const newSid = generateClientUuid();
+      if (!authenticated) {
+        recordGuestTurn(newSid);
+      }
       setPendingNewSession(newSid, { query: trimmed, mode });
       router.push(`/research/${newSid}`);
       return;
     }
 
+    if (!authenticated) {
+      recordGuestTurn(sessionId);
+    }
     runStreamTurn(trimmed, sessionId, mode);
   };
 
@@ -229,6 +252,35 @@ export function MultiTurnThreadView({
     } finally {
       setCompacting(false);
     }
+  };
+
+  const handleUndoTurn = async (turnIdx: number) => {
+    abortRef.current?.abort();
+    const target = turns[turnIdx];
+    if (!target) return;
+    setSelectedEvidence(null);
+    setTurns((prev) => prev.slice(0, turnIdx));
+    setInputQuery(target.query);
+
+    if (sessionId) {
+      try {
+        await undoSessionTurns(sessionId, {
+          from_query_id: target.answer?.query_id ?? undefined,
+          from_turn_index: turnIdx + 1,
+        });
+        window.dispatchEvent(new Event("eli-history-updated"));
+      } catch {
+        // UI already reverted cleanly
+      }
+    }
+  };
+
+  const handleRetryTurn = (turnIdx: number) => {
+    const target = turns[turnIdx];
+    if (!target) return;
+    const retryQuery = target.query;
+    setTurns((prev) => prev.slice(0, turnIdx));
+    runStreamTurn(retryQuery, sessionId ?? generateClientUuid(), mode);
   };
 
   const handleNewResearch = () => {
@@ -340,6 +392,8 @@ export function MultiTurnThreadView({
                   error={turn.error}
                   onNewResearch={handleNewResearch}
                   onSelectEvidence={setSelectedEvidence}
+                  onUndo={() => handleUndoTurn(idx)}
+                  onRetry={() => handleRetryTurn(idx)}
                   resolvedTheme={resolvedTheme}
                 />
               </div>

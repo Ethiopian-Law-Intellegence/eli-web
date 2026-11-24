@@ -7,13 +7,21 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
+  Copy,
   FileText,
   Loader2,
+  RotateCcw,
   Scale,
+  ThumbsDown,
+  ThumbsUp,
+  Undo2,
   X,
 } from "lucide-react";
 import {
   fetchPassageDetail,
+  getPassagePdfUrl,
+  submitQueryFeedback,
+  type FeedbackReason,
   type LegalAnswer,
   type PassageDetail,
   type RetrievedPassage,
@@ -21,6 +29,7 @@ import {
   type StreamStatusPayload,
   type VerifiedCitation,
 } from "@/lib/eli-api";
+import { PdfViewer } from "@/features/pdf-viewer/components/PdfViewer";
 
 export interface SelectedEvidence {
   passageId: string;
@@ -49,6 +58,8 @@ interface LiveResearchViewProps {
   error: string | null;
   onNewResearch: () => void;
   onSelectEvidence: (evidence: SelectedEvidence) => void;
+  onUndo?: () => void;
+  onRetry?: () => void;
   resolvedTheme?: "dark" | "light";
 }
 
@@ -199,10 +210,112 @@ export function LiveResearchView({
   error,
   onNewResearch,
   onSelectEvidence,
+  onUndo,
+  onRetry,
   resolvedTheme = "light",
 }: LiveResearchViewProps) {
   const [isStepsOpen, setIsStepsOpen] = useState(true);
+  const [copiedPrompt, setCopiedPrompt] = useState(false);
+  const [copiedAnswer, setCopiedAnswer] = useState(false);
+  const [feedback, setFeedback] = useState<"up" | "down" | null>(null);
+  const [feedbackReason, setFeedbackReason] = useState<FeedbackReason | null>(null);
   const isLight = resolvedTheme === "light";
+
+  const DISLIKE_REASONS: Array<{ code: FeedbackReason; label: string }> = [
+    { code: "WRONG_CITATION", label: "Wrong citation" },
+    { code: "OUTDATED_LAW", label: "Outdated / repealed law" },
+    { code: "MISSING_CASSATION", label: "Missing Cassation" },
+    { code: "POOR_TRANSLATION", label: "Poor Amharic" },
+  ];
+
+  const handleCopyPrompt = async () => {
+    if (!query) return;
+    try {
+      await navigator.clipboard.writeText(query);
+      setCopiedPrompt(true);
+      setTimeout(() => setCopiedPrompt(false), 1800);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
+
+  const promptTimeLabel = (() => {
+    const raw =
+      answer && "created_at" in answer && answer.created_at
+        ? answer.created_at
+        : null;
+    if (!raw) return "just now";
+    const diffSec = Math.max(
+      0,
+      Math.floor((Date.now() - new Date(raw).getTime()) / 1000)
+    );
+    if (diffSec < 60) return "just now";
+    const mins = Math.floor(diffSec / 60);
+    if (mins < 60) return `${mins}m ago`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `${hrs}h ago`;
+    return new Date(raw).toLocaleDateString();
+  })();
+
+  const persistedRating =
+    answer && "feedback_rating" in answer ? answer.feedback_rating ?? null : null;
+  const persistedReason =
+    answer && "feedback_reason" in answer ? answer.feedback_reason ?? null : null;
+
+  useEffect(() => {
+    if (persistedRating === 1) {
+      setFeedback("up");
+      setFeedbackReason(null);
+    } else if (persistedRating === -1) {
+      setFeedback("down");
+      setFeedbackReason(persistedReason);
+    } else {
+      setFeedback(null);
+      setFeedbackReason(null);
+    }
+  }, [answer?.query_id, persistedRating, persistedReason]);
+
+  const handleCopyAnswer = async () => {
+    if (!answer?.answer_markdown) return;
+    try {
+      await navigator.clipboard.writeText(answer.answer_markdown);
+      setCopiedAnswer(true);
+      setTimeout(() => setCopiedAnswer(false), 1800);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
+
+  const handleToggleFeedback = async (val: "up" | "down") => {
+    const next = feedback === val ? null : val;
+    const nextReason = next === "down" ? feedbackReason : null;
+    setFeedback(next);
+    setFeedbackReason(nextReason);
+    if (answer?.query_id) {
+      try {
+        await submitQueryFeedback(
+          answer.query_id,
+          next === "up" ? 1 : next === "down" ? -1 : null,
+          nextReason
+        );
+      } catch {
+        // fail soft in UI
+      }
+    }
+  };
+
+  const handleSelectDislikeReason = async (reason: FeedbackReason) => {
+    const nextReason = feedbackReason === reason ? null : reason;
+    setFeedback("down");
+    setFeedbackReason(nextReason);
+    if (answer?.query_id) {
+      try {
+        await submitQueryFeedback(answer.query_id, -1, nextReason);
+      } catch {
+        // fail soft in UI
+      }
+    }
+  };
 
   const passages: RetrievedPassage[] =
     answer && "retrieved_passages" in answer && answer.retrieved_passages.length > 0
@@ -265,7 +378,7 @@ export function LiveResearchView({
   return (
     <div className="w-full max-w-[760px] mx-auto space-y-5 pb-4 pt-2 relative">
       {/* User Query Bubble */}
-      <div className="flex justify-end">
+      <div className="group flex flex-col items-end">
         <div
           className={`max-w-[540px] rounded-2xl border px-5 py-3.5 text-[15.5px] leading-relaxed ${
             isLight
@@ -274,6 +387,47 @@ export function LiveResearchView({
           }`}
         >
           {query}
+        </div>
+        <div
+          className={`mt-1.5 pr-1 flex items-center gap-2 text-[12px] opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-150 ${
+            isLight ? "text-[#64748b]" : "text-[#8b949e]"
+          }`}
+        >
+          <span className="select-none">{promptTimeLabel}</span>
+          <button
+            type="button"
+            onClick={handleCopyPrompt}
+            title={copiedPrompt ? "Copied" : "Copy prompt"}
+            aria-label="Copy prompt"
+            className={`inline-flex items-center justify-center p-1 rounded-md transition-colors cursor-pointer ${
+              copiedPrompt
+                ? "text-[#10b981]"
+                : isLight
+                ? "hover:bg-[#f1f5f9] hover:text-[#111827]"
+                : "hover:bg-[#1e2227] hover:text-white"
+            }`}
+          >
+            {copiedPrompt ? (
+              <Check className="size-3.5" />
+            ) : (
+              <Copy className="size-3.5" />
+            )}
+          </button>
+          {onUndo && !isStreaming && (
+            <button
+              type="button"
+              onClick={onUndo}
+              title="Undo to this prompt"
+              aria-label="Undo to this prompt"
+              className={`inline-flex items-center justify-center p-1 rounded-md transition-colors cursor-pointer ${
+                isLight
+                  ? "hover:bg-[#f1f5f9] hover:text-[#111827]"
+                  : "hover:bg-[#1e2227] hover:text-white"
+              }`}
+            >
+              <Undo2 className="size-3.5" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -384,14 +538,42 @@ export function LiveResearchView({
         )}
       </div>
 
-      {/* Error Banner */}
+      {/* Error Banner (Clean Lawyer-Facing Message + Retry Button) */}
       {error && (
-        <div className="ml-9 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 flex items-start gap-2.5">
-          <AlertTriangle className="size-4 shrink-0 mt-0.5" />
-          <div>
-            <p className="font-semibold">Research request failed</p>
-            <p className="text-xs mt-0.5">{error}</p>
+        <div
+          className={`ml-9 rounded-xl border px-4 py-3 text-sm flex items-start justify-between gap-3 ${
+            isLight
+              ? "border-amber-200 bg-amber-50/80 text-amber-950"
+              : "border-amber-900/70 bg-amber-950/30 text-amber-200"
+          }`}
+        >
+          <div className="flex items-start gap-2.5 min-w-0">
+            <AlertTriangle className="size-4 shrink-0 mt-0.5 text-amber-500" />
+            <div>
+              <p className="font-semibold">Temporarily unavailable</p>
+              <p className="text-xs mt-0.5 opacity-90">
+                {/503|UNAVAILABLE|All chat models failed|RESOURCE_EXHAUSTED|429|timeout/i.test(
+                  error
+                )
+                  ? "ELI is experiencing high demand right now. Please try again in a few seconds."
+                  : error}
+              </p>
+            </div>
           </div>
+          {onRetry && !isStreaming && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className={`inline-flex items-center gap-1.5 shrink-0 rounded-lg border px-3 py-1.5 text-xs font-medium cursor-pointer transition-colors ${
+                isLight
+                  ? "bg-white border-amber-300 text-amber-900 hover:bg-amber-100"
+                  : "bg-[#1c1e20] border-amber-800 text-amber-200 hover:bg-amber-950/60"
+              }`}
+            >
+              <RotateCcw className="size-3.5" />
+              <span>Retry</span>
+            </button>
+          )}
         </div>
       )}
 
@@ -431,6 +613,99 @@ export function LiveResearchView({
             openCitationEvidence,
             isLight
           )}
+
+          {/* Action Bar: Copy, Like, Dislike, Undo (Antigravity Agent Manager style) */}
+          {!isStreaming && (
+            <div className="mt-3 flex items-center gap-1">
+              <button
+                type="button"
+                onClick={handleCopyAnswer}
+                title={copiedAnswer ? "Copied" : "Copy response"}
+                aria-label="Copy response"
+                className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[12px] transition-colors cursor-pointer ${
+                  copiedAnswer
+                    ? "text-[#10b981]"
+                    : isLight
+                    ? "text-[#64748b] hover:bg-[#f1f5f9] hover:text-[#111827]"
+                    : "text-[#8b949e] hover:bg-[#1e2227] hover:text-white"
+                }`}
+              >
+                {copiedAnswer ? (
+                  <Check className="size-3.5" />
+                ) : (
+                  <Copy className="size-3.5" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleToggleFeedback("up")}
+                title="Good response"
+                aria-label="Good response"
+                aria-pressed={feedback === "up"}
+                className={`inline-flex items-center justify-center p-1.5 rounded-lg transition-colors cursor-pointer ${
+                  feedback === "up"
+                    ? isLight
+                      ? "bg-teal-50 text-[#0d9488]"
+                      : "bg-teal-950/60 text-[#2dd4bf]"
+                    : isLight
+                    ? "text-[#64748b] hover:bg-[#f1f5f9] hover:text-[#111827]"
+                    : "text-[#8b949e] hover:bg-[#1e2227] hover:text-white"
+                }`}
+              >
+                <ThumbsUp className="size-3.5" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleToggleFeedback("down")}
+                title="Needs improvement"
+                aria-label="Needs improvement"
+                aria-pressed={feedback === "down"}
+                className={`inline-flex items-center justify-center p-1.5 rounded-lg transition-colors cursor-pointer ${
+                  feedback === "down"
+                    ? isLight
+                      ? "bg-red-50 text-red-600"
+                      : "bg-red-950/50 text-red-400"
+                    : isLight
+                    ? "text-[#64748b] hover:bg-[#f1f5f9] hover:text-[#111827]"
+                    : "text-[#8b949e] hover:bg-[#1e2227] hover:text-white"
+                }`}
+              >
+                <ThumbsDown className="size-3.5" />
+              </button>
+            </div>
+          )}
+
+          {!isStreaming && feedback === "down" && (
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <span
+                className={`text-[11.5px] mr-0.5 ${
+                  isLight ? "text-[#64748b]" : "text-[#8b949e]"
+                }`}
+              >
+                What went wrong?
+              </span>
+              {DISLIKE_REASONS.map((r) => (
+                <button
+                  key={r.code}
+                  type="button"
+                  onClick={() => handleSelectDislikeReason(r.code)}
+                  className={`px-2.5 py-0.5 rounded-full text-[11.5px] border transition-colors cursor-pointer ${
+                    feedbackReason === r.code
+                      ? isLight
+                        ? "bg-red-50 text-red-700 border-red-300 font-medium"
+                        : "bg-red-950/60 text-red-300 border-red-800 font-medium"
+                      : isLight
+                      ? "bg-white text-[#475569] border-[#e2e8f0] hover:border-red-300"
+                      : "bg-[#16181a] text-[#9ca3af] border-[#272a2e] hover:border-red-800"
+                  }`}
+                >
+                  {r.label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -449,9 +724,9 @@ export function LiveResearchView({
           </div>
 
           <div className="grid grid-cols-1 gap-2.5">
-            {citations.map((cit) => (
+            {citations.map((cit, idx) => (
               <button
-                key={`${cit.citation_index}-${cit.passage_id}`}
+                key={`${cit.citation_index}-${cit.passage_id}-${idx}`}
                 type="button"
                 onClick={() => openCitationEvidence(cit)}
                 className={`text-left rounded-xl border p-3.5 transition-colors cursor-pointer ${
@@ -566,11 +841,16 @@ export function EvidenceSplitPanel({
   resolvedTheme?: "dark" | "light";
 }) {
   const isLight = resolvedTheme === "light";
+  const [activeTab, setActiveTab] = useState<"pdf" | "text">("pdf");
   const [detail, setDetail] = useState<PassageDetail | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const pdfUrl = getPassagePdfUrl(evidence.passageId);
 
   useEffect(() => {
     let cancelled = false;
+    setActiveTab("pdf");
     setDetail(null);
     setLoadingDetail(true);
     fetchPassageDetail(evidence.passageId)
@@ -592,6 +872,24 @@ export function EvidenceSplitPanel({
   const fullTextEn = detail?.text_en ?? evidence.fullTextEn ?? null;
   const holdingAm = detail?.legal_holding_am ?? null;
 
+  const handleCopyText = async () => {
+    const copyBlock = [
+      holdingAm ? `Binding Holding:\n${holdingAm}` : "",
+      fullTextAm ? `Amharic:\n${fullTextAm}` : "",
+      fullTextEn ? `English:\n${fullTextEn}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+    if (!copyBlock) return;
+    try {
+      await navigator.clipboard.writeText(copyBlock);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
+
   return (
     <div
       className={`w-full lg:w-1/2 flex flex-col h-full border-l overflow-hidden ${
@@ -600,8 +898,9 @@ export function EvidenceSplitPanel({
           : "bg-[#131518] border-[#232528] text-[#e6edf3]"
       }`}
     >
+      {/* Top Header */}
       <div
-        className={`flex items-center justify-between px-5 py-3.5 border-b shrink-0 ${
+        className={`flex items-center justify-between px-5 py-3 border-b shrink-0 ${
           isLight ? "bg-white border-[#eaecf0]" : "bg-[#16181a] border-[#232528]"
         }`}
       >
@@ -620,8 +919,12 @@ export function EvidenceSplitPanel({
             }`}
           >
             {evidence.subtitle}
-            {evidence.pdfFilename
-              ? ` · ${evidence.pdfFilename} (p. ${evidence.pageStart ?? "N/A"})`
+            {evidence.pageStart != null
+              ? ` · Pages ${evidence.pageStart}${
+                  evidence.pageEnd && evidence.pageEnd !== evidence.pageStart
+                    ? `–${evidence.pageEnd}`
+                    : ""
+                }`
               : ""}
           </p>
         </div>
@@ -640,147 +943,264 @@ export function EvidenceSplitPanel({
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-5 space-y-4 text-[14px] leading-relaxed">
-        <div className="flex items-center gap-2 flex-wrap">
+      {/* Dual-Tab Bar: Official PDF (Default) | Clean Text (Copy) */}
+      <div
+        className={`flex items-center justify-between px-4 py-2 border-b shrink-0 ${
+          isLight ? "bg-[#f8f9fa] border-[#eaecf0]" : "bg-[#14171a] border-[#232528]"
+        }`}
+      >
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setActiveTab("pdf")}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12.5px] font-medium cursor-pointer transition-colors ${
+              activeTab === "pdf"
+                ? isLight
+                  ? "bg-white text-[#111827] shadow-xs border border-[#e2e8f0]"
+                  : "bg-[#22262c] text-white border border-[#30363d]"
+                : isLight
+                ? "text-[#64748b] hover:text-[#111827]"
+                : "text-[#8b949e] hover:text-white"
+            }`}
+          >
+            <FileText className="size-3.5 text-[#0d9488]" />
+            <span>Official PDF</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("text")}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12.5px] font-medium cursor-pointer transition-colors ${
+              activeTab === "text"
+                ? isLight
+                  ? "bg-white text-[#111827] shadow-xs border border-[#e2e8f0]"
+                  : "bg-[#22262c] text-white border border-[#30363d]"
+                : isLight
+                ? "text-[#64748b] hover:text-[#111827]"
+                : "text-[#8b949e] hover:text-white"
+            }`}
+          >
+            <BookOpen className="size-3.5 text-[#0d9488]" />
+            <span>Clean Text (Copy)</span>
+          </button>
+        </div>
+
+        <div className="flex items-center gap-2">
           <span
-            className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${keyciteBadgeClass(
+            className={`text-[10.5px] font-semibold px-2 py-0.5 rounded-full border ${keyciteBadgeClass(
               evidence.keyciteSignal,
               isLight
             )}`}
           >
             {evidence.legalStatus}
           </span>
-          {detail?.bench_judge_count && (
-            <span
-              className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${
-                detail.bench_judge_count >= 7
-                  ? isLight
-                    ? "bg-purple-50 text-purple-800 border-purple-200"
-                    : "bg-purple-950/50 text-purple-300 border-purple-900"
-                  : isLight
-                  ? "bg-slate-100 text-slate-700 border-slate-200"
-                  : "bg-slate-900 text-slate-300 border-slate-700"
-              }`}
-            >
-              {detail.bench_judge_count}-Judge Cassation Bench
-            </span>
-          )}
-          {evidence.pdfFilename && (
-            <span
-              className={`text-[11.5px] font-mono px-2.5 py-0.5 rounded-full border ${
+          {activeTab === "text" && (
+            <button
+              type="button"
+              onClick={handleCopyText}
+              className={`inline-flex items-center gap-1 text-[12px] font-medium px-2 py-1 rounded-lg cursor-pointer transition-colors ${
                 isLight
-                  ? "bg-white border-[#e2e8f0] text-[#475569]"
-                  : "bg-[#1c1e20] border-[#272a2e] text-[#9ca3af]"
+                  ? "text-[#475569] hover:bg-[#e2e8f0]/60 hover:text-[#111827]"
+                  : "text-[#9ca3af] hover:bg-[#23262b] hover:text-white"
               }`}
             >
-              {evidence.pdfFilename}
-              {evidence.pageStart != null
-                ? ` · pp. ${evidence.pageStart}-${evidence.pageEnd ?? evidence.pageStart}`
-                : ""}
-            </span>
+              {copied ? (
+                <Check className="size-3.5 text-[#10b981]" />
+              ) : (
+                <Copy className="size-3.5" />
+              )}
+              <span>{copied ? "Copied" : "Copy"}</span>
+            </button>
           )}
         </div>
-
-        {(detail?.petitioner || detail?.respondent || detail?.decision_date_ethiopian) && (
-          <div
-            className={`rounded-xl border p-3.5 text-[13px] space-y-1 ${
-              isLight
-                ? "bg-white border-[#e2e8f0]"
-                : "bg-[#16181a] border-[#232528]"
-            }`}
-          >
-            {detail.petitioner && (
-              <p>
-                <span className="font-semibold">አመልካች (Petitioner):</span>{" "}
-                {detail.petitioner}
-              </p>
-            )}
-            {detail.respondent && (
-              <p>
-                <span className="font-semibold">ተጠሪ (Respondent):</span>{" "}
-                {detail.respondent}
-              </p>
-            )}
-            {detail.decision_date_ethiopian && (
-              <p>
-                <span className="font-semibold">ውሳኔ ቀን (Date):</span>{" "}
-                {detail.decision_date_ethiopian}
-              </p>
-            )}
-          </div>
-        )}
-
-        {holdingAm && (
-          <div
-            className={`rounded-xl border p-4 ${
-              isLight
-                ? "bg-teal-50/50 border-teal-200"
-                : "bg-teal-950/30 border-teal-900"
-            }`}
-          >
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#0d9488] mb-2">
-              Binding Cassation Holding (የሕግ ትርጉም / ጭብጥ)
-            </p>
-            <p className="whitespace-pre-wrap">{holdingAm}</p>
-          </div>
-        )}
-
-        {evidence.quotedExcerpt && (
-          <div
-            className={`rounded-xl border p-4 ${
-              isLight
-                ? "bg-white border-[#e2e8f0]"
-                : "bg-[#16181a] border-[#232528]"
-            }`}
-          >
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#0d9488] mb-2">
-              Cited Verbatim Excerpt
-            </p>
-            <p className="whitespace-pre-wrap">{evidence.quotedExcerpt}</p>
-          </div>
-        )}
-
-        {loadingDetail && !fullTextAm && !fullTextEn && (
-          <div className="flex items-center gap-2 py-4 text-xs text-[#64748b]">
-            <Loader2 className="size-3.5 animate-spin text-[#0d9488]" />
-            <span>Loading full parent authority text...</span>
-          </div>
-        )}
-
-        {fullTextAm && (
-          <div
-            className={`rounded-xl border p-4 ${
-              isLight
-                ? "bg-white border-[#e2e8f0]"
-                : "bg-[#16181a] border-[#232528]"
-            }`}
-          >
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#0d9488] mb-2">
-              Full Controlling Amharic Text (Proc. 3/1995 Art. 2(4))
-            </p>
-            <p className="whitespace-pre-wrap text-[14px]">
-              {renderHighlightedText(fullTextAm, evidence.quotedExcerpt, isLight)}
-            </p>
-          </div>
-        )}
-
-        {fullTextEn && (
-          <div
-            className={`rounded-xl border p-4 ${
-              isLight
-                ? "bg-white border-[#e2e8f0]"
-                : "bg-[#16181a] border-[#232528]"
-            }`}
-          >
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#64748b] mb-2">
-              Full Official English Text
-            </p>
-            <p className="whitespace-pre-wrap text-[14px]">
-              {renderHighlightedText(fullTextEn, evidence.quotedExcerpt, isLight)}
-            </p>
-          </div>
-        )}
       </div>
+
+      {/* Tab Body */}
+      {activeTab === "pdf" ? (
+        <div className="flex-1 w-full min-h-0 flex flex-col">
+          <PdfViewer
+            key={pdfUrl}
+            url={pdfUrl}
+            initialPage={1}
+            highlightTexts={[evidence.quotedExcerpt, fullTextEn, fullTextAm]}
+            isLight={isLight}
+          />
+        </div>
+      ) : (
+        <div className="flex-1 overflow-y-auto p-5 space-y-4 text-[14px] leading-relaxed">
+          <div className="flex items-center gap-2 flex-wrap">
+            {detail?.verification_status && (
+              <span
+                className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${
+                  detail.verification_status === "VERIFIED"
+                    ? isLight
+                      ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                      : "bg-emerald-950/50 text-emerald-300 border-emerald-900"
+                    : isLight
+                    ? "bg-slate-100 text-slate-700 border-slate-200"
+                    : "bg-[#1c1e20] text-[#9ca3af] border-[#272a2e]"
+                }`}
+              >
+                {detail.verification_status === "VERIFIED"
+                  ? "Editor Verified"
+                  : "Unverified (AI-Parsed)"}
+              </span>
+            )}
+            {detail?.topics &&
+              detail.topics.slice(0, 3).map((tCode) => (
+                <span
+                  key={tCode}
+                  className={`text-[11px] font-mono px-2 py-0.5 rounded-full border ${
+                    isLight
+                      ? "bg-teal-50/70 text-teal-800 border-teal-200"
+                      : "bg-teal-950/40 text-teal-300 border-teal-900"
+                  }`}
+                >
+                  {tCode}
+                </span>
+              ))}
+            {detail?.bench_judge_count && (
+              <span
+                className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${
+                  detail.bench_judge_count >= 7
+                    ? isLight
+                      ? "bg-purple-50 text-purple-800 border-purple-200"
+                      : "bg-purple-950/50 text-purple-300 border-purple-900"
+                    : isLight
+                    ? "bg-slate-100 text-slate-700 border-slate-200"
+                    : "bg-slate-900 text-slate-300 border-slate-700"
+                }`}
+              >
+                {detail.bench_judge_count}-Judge Cassation Bench
+              </span>
+            )}
+            {evidence.pdfFilename && (
+              <span
+                className={`text-[11.5px] font-mono px-2.5 py-0.5 rounded-full border ${
+                  isLight
+                    ? "bg-white border-[#e2e8f0] text-[#475569]"
+                    : "bg-[#1c1e20] border-[#272a2e] text-[#9ca3af]"
+                }`}
+              >
+                {evidence.pdfFilename}
+                {evidence.pageStart != null
+                  ? ` · pp. ${evidence.pageStart}-${evidence.pageEnd ?? evidence.pageStart}`
+                  : ""}
+              </span>
+            )}
+          </div>
+
+          {(detail?.petitioner ||
+            detail?.respondent ||
+            detail?.decision_date_ethiopian) && (
+            <div
+              className={`rounded-xl border p-3.5 text-[13px] space-y-1 ${
+                isLight
+                  ? "bg-white border-[#e2e8f0]"
+                  : "bg-[#16181a] border-[#232528]"
+              }`}
+            >
+              {detail.petitioner && (
+                <p>
+                  <span className="font-semibold">አመልካች (Petitioner):</span>{" "}
+                  {detail.petitioner}
+                </p>
+              )}
+              {detail.respondent && (
+                <p>
+                  <span className="font-semibold">ተጠሪ (Respondent):</span>{" "}
+                  {detail.respondent}
+                </p>
+              )}
+              {detail.decision_date_ethiopian && (
+                <p>
+                  <span className="font-semibold">ውሳኔ ቀን (Date):</span>{" "}
+                  {detail.decision_date_ethiopian}
+                </p>
+              )}
+            </div>
+          )}
+
+          {holdingAm && (
+            <div
+              className={`rounded-xl border p-4 ${
+                isLight
+                  ? "bg-teal-50/50 border-teal-200"
+                  : "bg-teal-950/30 border-teal-900"
+              }`}
+            >
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#0d9488] mb-2">
+                Binding Cassation Holding (የሕግ ትርጉም / ጭብጥ)
+              </p>
+              <p className="whitespace-pre-wrap">{holdingAm}</p>
+            </div>
+          )}
+
+          {evidence.quotedExcerpt && (
+            <div
+              className={`rounded-xl border p-4 ${
+                isLight
+                  ? "bg-white border-[#e2e8f0]"
+                  : "bg-[#16181a] border-[#232528]"
+              }`}
+            >
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#0d9488] mb-2">
+                Cited Verbatim Excerpt
+              </p>
+              <p className="whitespace-pre-wrap">{evidence.quotedExcerpt}</p>
+            </div>
+          )}
+
+          {loadingDetail && !fullTextAm && !fullTextEn && (
+            <div className="flex items-center gap-2 py-4 text-xs text-[#64748b]">
+              <Loader2 className="size-3.5 animate-spin text-[#0d9488]" />
+              <span>Loading full parent authority text...</span>
+            </div>
+          )}
+
+          {fullTextAm && (
+            <div
+              className={`rounded-xl border p-4 ${
+                isLight
+                  ? "bg-white border-[#e2e8f0]"
+                  : "bg-[#16181a] border-[#232528]"
+              }`}
+            >
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#0d9488] mb-2">
+                Full Controlling Amharic Text (Proc. 3/1995 Art. 2(4))
+              </p>
+              <p className="whitespace-pre-wrap text-[14px]">
+                {renderHighlightedText(
+                  fullTextAm,
+                  evidence.quotedExcerpt,
+                  isLight
+                )}
+              </p>
+            </div>
+          )}
+
+          {fullTextEn && (
+            <div
+              className={`rounded-xl border p-4 ${
+                isLight
+                  ? "bg-white border-[#e2e8f0]"
+                  : "bg-[#16181a] border-[#232528]"
+              }`}
+            >
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#64748b] mb-2">
+                Full Official English Text
+              </p>
+              <p className="whitespace-pre-wrap text-[14px]">
+                {renderHighlightedText(
+                  fullTextEn,
+                  evidence.quotedExcerpt,
+                  isLight
+                )}
+              </p>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -13,8 +13,11 @@ import {
   ShieldCheck,
   CreditCard,
   Download,
+  Send,
+  Loader2,
 } from "lucide-react";
 import { useEliTheme, ThemeMode } from "@/features/settings/hooks/useEliTheme";
+import { useAuth } from "@/features/auth/context/AuthContext";
 
 export type { ThemeMode };
 export type SettingsTab = "general" | "accounts" | "billings";
@@ -29,6 +32,7 @@ export function SettingsSubLayout({
 }) {
   const pathname = usePathname() || "/settings/general";
   const { isLight } = useEliTheme();
+  const { authenticated, logout, openLoginModal } = useAuth();
 
   const activeSection: SettingsTab =
     pathname.includes("/account")
@@ -111,14 +115,26 @@ export function SettingsSubLayout({
               }`}
             />
 
-            {/* Sign out */}
-            <button
-              type="button"
-              className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[14px] font-normal text-[#ef4444] hover:bg-[#ef4444]/10 transition-colors cursor-pointer"
-            >
-              <LogOut className="size-[17px] shrink-0" />
-              <span>Sign out</span>
-            </button>
+            {/* Sign out / Sign in */}
+            {authenticated ? (
+              <button
+                type="button"
+                onClick={logout}
+                className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[14px] font-normal text-[#ef4444] hover:bg-[#ef4444]/10 transition-colors cursor-pointer"
+              >
+                <LogOut className="size-[17px] shrink-0" />
+                <span>Sign out</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => openLoginModal()}
+                className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[14px] font-medium text-[#229ED9] hover:bg-[#229ED9]/10 transition-colors cursor-pointer"
+              >
+                <Send className="size-[17px] shrink-0" />
+                <span>Sign in</span>
+              </button>
+            )}
           </nav>
 
           {/* Right Content Column Slot */}
@@ -140,14 +156,34 @@ export function SettingsTabContent({
   activeSection: SettingsTab;
 }) {
   const { theme, isLight, handleThemeChange } = useEliTheme();
+  const { user, authenticated, loading, openLoginModal } = useAuth();
   const [jurisdiction, setJurisdiction] = useState("All Ethiopia");
   const [savedToast, setSavedToast] = useState(false);
 
-  // Account page form state
-  const [fullName, setFullName] = useState("Dereje Seifu");
-  const [phone, setPhone] = useState("+251 911 234 567");
-  const [designation, setDesignation] = useState("Advocate & Legal Consultant");
-  const [barNumber, setBarNumber] = useState("FED/ADV/2021/4829");
+  // Account page form state synced from real authenticated user
+  const [fullName, setFullName] = useState("");
+  const [designation, setDesignation] = useState("");
+  const [barNumber, setBarNumber] = useState("");
+
+  useEffect(() => {
+    if (user) {
+      setFullName(user.full_name || "");
+    }
+  }, [user]);
+
+  const initials = (user?.full_name || "U")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || "")
+    .join("");
+
+  const roleLabel = (role: string) =>
+    role
+      .toLowerCase()
+      .split("_")
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(" ");
 
   const handleSave = () => {
     setSavedToast(true);
@@ -305,6 +341,49 @@ export function SettingsTabContent({
   }
 
   if (activeSection === "accounts") {
+    if (loading) {
+      return (
+        <div className={cardClass}>
+          <div className="flex items-center gap-2 py-6 text-sm text-[#64748b]">
+            <Loader2 className="size-4 animate-spin text-[#0d9488]" />
+            <span>Loading account...</span>
+          </div>
+        </div>
+      );
+    }
+
+    if (!authenticated || !user) {
+      return (
+        <div className={cardClass}>
+          <h2
+            className={`text-[16px] font-semibold ${
+              isLight ? "text-[#111827]" : "text-white"
+            }`}
+          >
+            Sign in to your account
+          </h2>
+          <p
+            className={`mt-1 text-[13.5px] ${
+              isLight ? "text-[#6b7280]" : "text-[#8b949e]"
+            }`}
+          >
+            Connect with Telegram to save your private legal research history
+            and sync across Web and Telegram.
+          </p>
+          <div className="mt-5">
+            <button
+              type="button"
+              onClick={() => openLoginModal()}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#229ED9] hover:bg-[#1e8cc2] text-white font-medium text-[13.5px] px-4 py-2.5 transition-colors cursor-pointer"
+            >
+              <Send className="size-4" />
+              <span>Continue with Telegram</span>
+            </button>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <>
         <div className={cardClass}>
@@ -320,33 +399,40 @@ export function SettingsTabContent({
               isLight ? "text-[#6b7280]" : "text-[#8b949e]"
             }`}
           >
-            Your personal information and advocate credentials
+            Your authenticated ELI account details
           </p>
 
           <div className="mt-5 flex items-center gap-4">
-            <div
-              className={`size-14 rounded-full font-semibold text-[18px] flex items-center justify-center shrink-0 border ${
-                isLight
-                  ? "bg-[#eaecf0] text-[#1f2937] border-[#e2e5e9]"
-                  : "bg-[#21252d] text-white border-[#2c323c]"
-              }`}
-            >
-              DS
+            <div className="size-14 rounded-full font-semibold text-[18px] flex items-center justify-center shrink-0 bg-[#0d9488] text-white">
+              {initials || "U"}
             </div>
-            <div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <p
+                  className={`text-[15px] font-semibold truncate ${
+                    isLight ? "text-[#111827]" : "text-white"
+                  }`}
+                >
+                  {user.full_name}
+                </p>
+                <span
+                  className={`text-[11px] font-medium px-2 py-0.5 rounded-full border ${
+                    isLight
+                      ? "bg-teal-50 text-teal-800 border-teal-200"
+                      : "bg-teal-950/50 text-teal-300 border-teal-800"
+                  }`}
+                >
+                  {roleLabel(user.role)}
+                </span>
+              </div>
               <p
-                className={`text-[15px] font-semibold ${
-                  isLight ? "text-[#111827]" : "text-white"
-                }`}
-              >
-                {fullName}
-              </p>
-              <p
-                className={`text-[13px] ${
+                className={`text-[13px] mt-0.5 ${
                   isLight ? "text-[#6b7280]" : "text-[#8b949e]"
                 }`}
               >
-                derejeseifu1991@gmail.com
+                {user.telegram_username
+                  ? `@${user.telegram_username}`
+                  : user.email || "Telegram Account"}
               </p>
             </div>
           </div>
@@ -368,25 +454,27 @@ export function SettingsTabContent({
               />
             </div>
 
-            <div>
-              <label
-                className={`block text-[13.5px] font-medium mb-1.5 ${
-                  isLight ? "text-[#374151]" : "text-[#d1d5db]"
-                }`}
-              >
-                Email address
-              </label>
-              <input
-                type="email"
-                value="derejeseifu1991@gmail.com"
-                disabled
-                className={`w-full rounded-xl border px-3.5 py-2.5 text-[14px] opacity-70 cursor-not-allowed ${
-                  isLight
-                    ? "border-[#eaecf0] bg-[#f3f4f6] text-[#6b7280]"
-                    : "border-[#272a2e] bg-[#101214] text-[#8b949e]"
-                }`}
-              />
-            </div>
+            {user.telegram_username && (
+              <div>
+                <label
+                  className={`block text-[13.5px] font-medium mb-1.5 ${
+                    isLight ? "text-[#374151]" : "text-[#d1d5db]"
+                  }`}
+                >
+                  Telegram handle
+                </label>
+                <input
+                  type="text"
+                  value={`@${user.telegram_username}`}
+                  disabled
+                  className={`w-full rounded-xl border px-3.5 py-2.5 text-[14px] opacity-75 cursor-not-allowed ${
+                    isLight
+                      ? "border-[#eaecf0] bg-[#f3f4f6] text-[#6b7280]"
+                      : "border-[#272a2e] bg-[#101214] text-[#8b949e]"
+                  }`}
+                />
+              </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
@@ -395,12 +483,13 @@ export function SettingsTabContent({
                     isLight ? "text-[#374151]" : "text-[#d1d5db]"
                   }`}
                 >
-                  Phone number
+                  Designation
                 </label>
                 <input
                   type="text"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  value={designation}
+                  onChange={(e) => setDesignation(e.target.value)}
+                  placeholder="e.g. Advocate & Legal Consultant"
                   className={inputClass}
                 />
               </div>
@@ -416,25 +505,10 @@ export function SettingsTabContent({
                   type="text"
                   value={barNumber}
                   onChange={(e) => setBarNumber(e.target.value)}
+                  placeholder="Optional"
                   className={inputClass}
                 />
               </div>
-            </div>
-
-            <div>
-              <label
-                className={`block text-[13.5px] font-medium mb-1.5 ${
-                  isLight ? "text-[#374151]" : "text-[#d1d5db]"
-                }`}
-              >
-                Designation
-              </label>
-              <input
-                type="text"
-                value={designation}
-                onChange={(e) => setDesignation(e.target.value)}
-                className={inputClass}
-              />
             </div>
           </div>
 
@@ -478,21 +552,23 @@ export function SettingsTabContent({
             }`}
           >
             <div className="flex items-center gap-3">
-              <ShieldCheck className="size-5 text-[#0ea5e9]" />
+              <Send className="size-5 text-[#229ED9]" />
               <div>
                 <p
                   className={`text-[14px] font-medium ${
                     isLight ? "text-[#111827]" : "text-white"
                   }`}
                 >
-                  Google Account
+                  Telegram Account
                 </p>
                 <p
                   className={`text-[12.5px] ${
                     isLight ? "text-[#6b7280]" : "text-[#8b949e]"
                   }`}
                 >
-                  derejeseifu1991@gmail.com
+                  {user.telegram_username
+                    ? `@${user.telegram_username}`
+                    : user.full_name}
                 </p>
               </div>
             </div>
@@ -506,6 +582,45 @@ export function SettingsTabContent({
               Connected
             </span>
           </div>
+
+          {user.kyc_status === "FAYDA_VERIFIED" && (
+            <div
+              className={`mt-3 flex items-center justify-between rounded-xl border px-4 py-3 ${
+                isLight
+                  ? "border-[#eaecf0] bg-white"
+                  : "border-[#272a2e] bg-[#101214]"
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <ShieldCheck className="size-5 text-[#0d9488]" />
+                <div>
+                  <p
+                    className={`text-[14px] font-medium ${
+                      isLight ? "text-[#111827]" : "text-white"
+                    }`}
+                  >
+                    Fayda National ID (eKYC)
+                  </p>
+                  <p
+                    className={`text-[12.5px] ${
+                      isLight ? "text-[#6b7280]" : "text-[#8b949e]"
+                    }`}
+                  >
+                    Verified Ethiopian national identity
+                  </p>
+                </div>
+              </div>
+              <span
+                className={`text-[12px] font-medium px-2.5 py-1 rounded-full ${
+                  isLight
+                    ? "bg-[#dcfce7] text-[#15803d]"
+                    : "bg-[#14291d] text-[#4ade80]"
+                }`}
+              >
+                Verified
+              </span>
+            </div>
+          )}
         </div>
       </>
     );

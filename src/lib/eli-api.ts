@@ -4,8 +4,10 @@
  */
 
 export const ELI_API_BASE =
-  process.env.NEXT_PUBLIC_ELI_API_URL?.replace(/\/$/, "") ||
-  "http://localhost:8001/api/v1";
+  typeof window !== "undefined"
+    ? "/api/v1"
+    : process.env.NEXT_PUBLIC_ELI_API_URL?.replace(/\/$/, "") ||
+      "http://localhost:8001/api/v1";
 
 export interface RelatedAuthority {
   relation_type: string;
@@ -124,6 +126,8 @@ export interface SessionTurnDetail {
   answer_markdown: string;
   latency_ms: number | null;
   created_at: string;
+  feedback_rating?: number | null;
+  feedback_reason?: FeedbackReason | null;
   citations: VerifiedCitation[];
 }
 
@@ -157,6 +161,8 @@ export interface SavedResearchDetail {
   answer_markdown: string;
   latency_ms: number | null;
   created_at: string;
+  feedback_rating?: number | null;
+  feedback_reason?: FeedbackReason | null;
   citations: VerifiedCitation[];
 }
 
@@ -216,6 +222,7 @@ export async function streamResearchAnswer(
 ): Promise<void> {
   const response = await fetch(`${ELI_API_BASE}/research/answer/stream`, {
     method: "POST",
+    credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       query,
@@ -280,6 +287,7 @@ export async function fetchResearchSessions(
 ): Promise<ResearchSessionSummary[]> {
   const res = await fetch(`${ELI_API_BASE}/research/sessions?limit=${limit}`, {
     cache: "no-store",
+    credentials: "include",
   });
   if (!res.ok) throw new Error(`Failed to fetch sessions (${res.status})`);
   return res.json();
@@ -290,6 +298,7 @@ export async function fetchResearchSession(
 ): Promise<ResearchSessionDetail> {
   const res = await fetch(`${ELI_API_BASE}/research/sessions/${sessionId}`, {
     cache: "no-store",
+    credentials: "include",
   });
   if (!res.ok) throw new Error(`Session not found (${res.status})`);
   return res.json();
@@ -303,7 +312,7 @@ export async function compactResearchSession(sessionId: string): Promise<{
 }> {
   const res = await fetch(
     `${ELI_API_BASE}/research/sessions/${sessionId}/compact`,
-    { method: "POST" }
+    { method: "POST", credentials: "include" }
   );
   if (!res.ok) throw new Error(`Failed to compact session (${res.status})`);
   return res.json();
@@ -333,11 +342,17 @@ export function clearPendingNewSession(sessionId: string): void {
   pendingSessions.delete(sessionId);
 }
 
+export function getPassagePdfUrl(passageId: string, padding = 0): string {
+  const qs = padding > 0 ? `?padding=${padding}` : "";
+  return `${ELI_API_BASE}/research/passages/${passageId}/pdf${qs}`;
+}
+
 export async function fetchResearchHistory(
   limit = 30
 ): Promise<ResearchHistoryItem[]> {
   const res = await fetch(`${ELI_API_BASE}/research/history?limit=${limit}`, {
     cache: "no-store",
+    credentials: "include",
   });
   if (!res.ok) throw new Error(`Failed to fetch history (${res.status})`);
   return res.json();
@@ -387,6 +402,211 @@ export interface PassageDetail {
   respondent: string | null;
   decision_date_ethiopian: string | null;
   bench_judge_count: number | null;
+  jurisdiction_code?: string;
+  effective_from?: string | null;
+  verification_status?: string;
+  verified_by?: string | null;
+  verified_at?: string | null;
+  topics?: string[];
+}
+
+export interface LegalTopicItem {
+  id: string;
+  code: string;
+  parent_code: string | null;
+  name_en: string;
+  name_am: string;
+  name_by_lang: Record<string, string>;
+  description: string | null;
+  sort_order: number;
+  statute_count: number;
+  cassation_count: number;
+  total_count: number;
+}
+
+export interface TopicPassageItem {
+  passage_id: string;
+  canonical_passage_key: string;
+  doc_code: string;
+  doc_title_en: string | null;
+  doc_title_am: string | null;
+  jurisdiction_code: string;
+  hierarchy_level: number;
+  article_number: string | null;
+  cassation_file_number: string | null;
+  heading_en: string | null;
+  heading_am: string | null;
+  legal_status: string;
+  keycite_signal: string;
+  verification_status: string;
+  pdf_page_start: number | null;
+  pdf_page_end: number | null;
+  confidence: number;
+}
+
+export type FeedbackReason =
+  | "WRONG_CITATION"
+  | "OUTDATED_LAW"
+  | "MISSING_CASSATION"
+  | "POOR_TRANSLATION"
+  | "INCOMPLETE";
+
+export async function submitQueryFeedback(
+  queryId: string,
+  rating: 1 | -1 | null,
+  reason: FeedbackReason | null = null
+): Promise<{
+  query_id: string;
+  feedback_rating: number | null;
+  feedback_reason: FeedbackReason | null;
+  feedback_at: string | null;
+}> {
+  const res = await fetch(`${ELI_API_BASE}/research/queries/${queryId}/feedback`, {
+    method: "PATCH",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ rating, reason }),
+  });
+  if (!res.ok) throw new Error(`Failed to save feedback (${res.status})`);
+  return res.json();
+}
+
+export async function undoSessionTurns(
+  sessionId: string,
+  payload: { from_turn_index?: number; from_query_id?: string | null }
+): Promise<{
+  session_id: string;
+  undone_count: number;
+  remaining_turns: number;
+  compaction_reset: boolean;
+}> {
+  const res = await fetch(`${ELI_API_BASE}/research/sessions/${sessionId}/undo`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error(`Failed to undo turn (${res.status})`);
+  return res.json();
+}
+
+export interface AuthenticatedUser {
+  id: string;
+  full_name: string;
+  email: string | null;
+  avatar_url: string | null;
+  role: string;
+  kyc_status: "UNVERIFIED" | "FAYDA_VERIFIED" | "BAR_VERIFIED" | string;
+  fayda_verified_at: string | null;
+  telegram_username: string | null;
+  providers: string[];
+}
+
+export interface AuthMeResponse {
+  authenticated: boolean;
+  user: AuthenticatedUser | null;
+  guest_free_turns: number;
+  fayda_kyc_enabled: boolean;
+}
+
+export interface TelegramInitResponse {
+  token: string;
+  deep_link: string;
+  bot_username: string;
+  expires_in_seconds: number;
+  dev_mode_available: boolean;
+}
+
+export interface TelegramChallengeStatusResponse {
+  status: "PENDING" | "VERIFIED" | "CONSUMED" | "EXPIRED";
+  authenticated: boolean;
+  user: AuthenticatedUser | null;
+}
+
+export async function fetchAuthMe(): Promise<AuthMeResponse> {
+  const res = await fetch(`${ELI_API_BASE}/auth/me`, {
+    cache: "no-store",
+    credentials: "include",
+  });
+  if (!res.ok) throw new Error(`Auth check failed (${res.status})`);
+  return res.json();
+}
+
+export async function initTelegramLogin(
+  guestSessionIds: string[] = []
+): Promise<TelegramInitResponse> {
+  const res = await fetch(`${ELI_API_BASE}/auth/telegram/init`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ guest_session_ids: guestSessionIds }),
+  });
+  if (!res.ok) throw new Error(`Failed to start Telegram login (${res.status})`);
+  return res.json();
+}
+
+export async function pollTelegramLoginStatus(
+  token: string
+): Promise<TelegramChallengeStatusResponse> {
+  const res = await fetch(`${ELI_API_BASE}/auth/telegram/status/${token}`, {
+    cache: "no-store",
+    credentials: "include",
+  });
+  if (!res.ok) throw new Error(`Failed to check login status (${res.status})`);
+  return res.json();
+}
+
+export async function devConfirmTelegramLogin(
+  token: string,
+  profile?: {
+    telegram_id?: number;
+    first_name?: string;
+    last_name?: string;
+    username?: string;
+  }
+): Promise<void> {
+  const res = await fetch(`${ELI_API_BASE}/auth/telegram/dev-confirm/${token}`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(profile ?? {}),
+  });
+  if (!res.ok) throw new Error(`Dev confirmation failed (${res.status})`);
+}
+
+export async function logoutAuth(): Promise<void> {
+  await fetch(`${ELI_API_BASE}/auth/logout`, {
+    method: "POST",
+    credentials: "include",
+  });
+}
+
+export async function fetchLegalTopics(
+  jurisdictionCode?: string
+): Promise<LegalTopicItem[]> {
+  const qs = jurisdictionCode
+    ? `?jurisdiction_code=${encodeURIComponent(jurisdictionCode)}`
+    : "";
+  const res = await fetch(`${ELI_API_BASE}/research/topics${qs}`, {
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`Failed to fetch topics (${res.status})`);
+  return res.json();
+}
+
+export async function fetchTopicPassages(
+  topicCode: string,
+  jurisdictionCode?: string,
+  limit = 60
+): Promise<TopicPassageItem[]> {
+  const params = new URLSearchParams({ limit: String(limit) });
+  if (jurisdictionCode) params.set("jurisdiction_code", jurisdictionCode);
+  const res = await fetch(
+    `${ELI_API_BASE}/research/topics/${encodeURIComponent(topicCode)}/passages?${params.toString()}`,
+    { cache: "no-store" }
+  );
+  if (!res.ok) throw new Error(`Failed to fetch topic passages (${res.status})`);
+  return res.json();
 }
 
 const passageDetailCache = new Map<string, PassageDetail>();
