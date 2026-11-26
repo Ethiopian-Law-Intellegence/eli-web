@@ -91,8 +91,10 @@ export type ResearchMode = "auto" | "fast" | "deep";
 export interface LegalAnswer {
   query_id: string | null;
   session_id: string | null;
+  parent_query_id?: string | null;
   research_mode: string;
   sub_questions: string[];
+  attached_doc_codes?: string[];
   query: string;
   corpus_version: string;
   model_name: string;
@@ -107,6 +109,7 @@ export interface LegalAnswer {
 export interface ResearchSessionSummary {
   session_id: string;
   title: string;
+  is_pinned?: boolean;
   turn_count: number;
   last_model: string | null;
   created_at: string;
@@ -115,6 +118,7 @@ export interface ResearchSessionSummary {
 
 export interface SessionTurnDetail {
   query_id: string;
+  parent_query_id?: string | null;
   turn_index: number;
   research_mode: string;
   query: string;
@@ -128,6 +132,7 @@ export interface SessionTurnDetail {
   created_at: string;
   feedback_rating?: number | null;
   feedback_reason?: FeedbackReason | null;
+  attached_doc_codes?: string[];
   citations: VerifiedCitation[];
 }
 
@@ -163,6 +168,7 @@ export interface SavedResearchDetail {
   created_at: string;
   feedback_rating?: number | null;
   feedback_reason?: FeedbackReason | null;
+  attached_doc_codes?: string[];
   citations: VerifiedCitation[];
 }
 
@@ -216,7 +222,12 @@ export async function streamResearchAnswer(
   handlers: StreamHandlers,
   options?: {
     sessionId?: string | null;
+    parentQueryId?: string | null;
+    isRootBranch?: boolean;
     mode?: ResearchMode;
+    docCodes?: string[];
+    jurisdictionCodes?: string[];
+    responseLanguage?: "auto" | "en" | "am";
     signal?: AbortSignal;
   }
 ): Promise<void> {
@@ -227,7 +238,14 @@ export async function streamResearchAnswer(
     body: JSON.stringify({
       query,
       session_id: options?.sessionId || null,
+      ...(options?.parentQueryId ? { parent_query_id: options.parentQueryId } : {}),
+      ...(options?.isRootBranch ? { is_root_branch: true } : {}),
       mode: options?.mode || "auto",
+      response_language: options?.responseLanguage || "auto",
+      ...(options?.docCodes?.length ? { doc_codes: options.docCodes } : {}),
+      ...(options?.jurisdictionCodes?.length
+        ? { jurisdiction_codes: options.jurisdictionCodes }
+        : {}),
     }),
     signal: options?.signal,
   });
@@ -304,6 +322,19 @@ export async function fetchResearchSession(
   return res.json();
 }
 
+export async function updateResearchSession(
+  sessionId: string,
+  payload: { title?: string; is_pinned?: boolean }
+): Promise<void> {
+  const res = await fetch(`${ELI_API_BASE}/research/sessions/${sessionId}`, {
+    method: "PATCH",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error(`Failed to update session (${res.status})`);
+}
+
 export async function compactResearchSession(sessionId: string): Promise<{
   session_id: string;
   compacted: boolean;
@@ -318,9 +349,36 @@ export async function compactResearchSession(sessionId: string): Promise<{
   return res.json();
 }
 
+export async function renameResearchSession(
+  sessionId: string,
+  title: string
+): Promise<{ session_id: string; success: boolean; title?: string }> {
+  const res = await fetch(`${ELI_API_BASE}/research/sessions/${sessionId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({ title: title.trim() }),
+  });
+  if (!res.ok) throw new Error(`Failed to rename session (${res.status})`);
+  return res.json();
+}
+
+export async function deleteResearchSession(
+  sessionId: string
+): Promise<{ session_id: string; success: boolean }> {
+  const res = await fetch(`${ELI_API_BASE}/research/sessions/${sessionId}`, {
+    method: "DELETE",
+    credentials: "include",
+  });
+  if (!res.ok) throw new Error(`Failed to delete session (${res.status})`);
+  return res.json();
+}
+
 export interface PendingNewSession {
   query: string;
   mode: ResearchMode;
+  docCodes?: string[];
+  jurisdictionCodes?: string[];
 }
 
 const pendingSessions = new Map<string, PendingNewSession>();
@@ -342,9 +400,30 @@ export function clearPendingNewSession(sessionId: string): void {
   pendingSessions.delete(sessionId);
 }
 
+export interface PendingResearchDraft {
+  query: string;
+  attachedDocs?: CorpusDocumentItem[];
+}
+
+let pendingDraft: PendingResearchDraft | null = null;
+
+export function setPendingResearchDraft(draft: PendingResearchDraft): void {
+  pendingDraft = draft;
+}
+
+export function consumePendingResearchDraft(): PendingResearchDraft | null {
+  const draft = pendingDraft;
+  pendingDraft = null;
+  return draft;
+}
+
 export function getPassagePdfUrl(passageId: string, padding = 0): string {
   const qs = padding > 0 ? `?padding=${padding}` : "";
   return `${ELI_API_BASE}/research/passages/${passageId}/pdf${qs}`;
+}
+
+export function getDocumentPdfUrl(documentId: string): string {
+  return `${ELI_API_BASE}/research/documents/${documentId}/pdf`;
 }
 
 export async function fetchResearchHistory(
@@ -597,10 +676,16 @@ export async function fetchLegalTopics(
 export async function fetchTopicPassages(
   topicCode: string,
   jurisdictionCode?: string,
-  limit = 60
+  limit = 25,
+  offset = 0,
+  sourceType?: "statutes" | "cassation"
 ): Promise<TopicPassageItem[]> {
-  const params = new URLSearchParams({ limit: String(limit) });
+  const params = new URLSearchParams({
+    limit: String(limit),
+    offset: String(offset),
+  });
   if (jurisdictionCode) params.set("jurisdiction_code", jurisdictionCode);
+  if (sourceType) params.set("source_type", sourceType);
   const res = await fetch(
     `${ELI_API_BASE}/research/topics/${encodeURIComponent(topicCode)}/passages?${params.toString()}`,
     { cache: "no-store" }

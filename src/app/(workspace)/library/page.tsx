@@ -9,7 +9,7 @@ export default function LibraryPage() {
 
   return (
     <div
-      className={`relative flex flex-col flex-1 h-full overflow-y-auto ${
+      className={`relative flex flex-1 h-full min-w-0 overflow-hidden ${
         isLight ? "bg-white" : "bg-[#101214]"
       }`}
     >

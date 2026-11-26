@@ -1,8 +1,17 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LogOut, Send, Settings, ShieldCheck } from "lucide-react";
+import {
+  LogOut,
+  PanelLeft,
+  Plus,
+  Search,
+  Send,
+  Settings,
+  ShieldCheck,
+} from "lucide-react";
 import { useAuth } from "@/features/auth/context/AuthContext";
 import {
   DropdownMenu,
@@ -15,9 +24,17 @@ import {
 
 interface HeaderProps {
   resolvedTheme?: "dark" | "light";
+  mobileTitle?: string;
+  onOpenMobileMenu?: () => void;
+  onOpenSearch?: () => void;
 }
 
-export function Header({ resolvedTheme = "light" }: HeaderProps) {
+export function Header({
+  resolvedTheme = "light",
+  mobileTitle = "ELI",
+  onOpenMobileMenu,
+  onOpenSearch,
+}: HeaderProps) {
   const isLight = resolvedTheme === "light";
   const router = useRouter();
   const { user, authenticated, loading, openLoginModal, logout } = useAuth();
@@ -31,11 +48,94 @@ export function Header({ resolvedTheme = "light" }: HeaderProps) {
 
   return (
     <header
-      className={`flex items-center justify-end px-7 py-3.5 shrink-0 relative z-30 ${
-        isLight ? "bg-white" : "bg-[#101214]"
+      className={`flex items-center justify-between md:justify-end h-13 md:h-auto px-3 sm:px-7 md:py-3.5 shrink-0 relative z-30 border-b md:border-b-0 ${
+        isLight
+          ? "bg-white/95 backdrop-blur-sm border-[#eaecf0]"
+          : "bg-[#101214]/95 backdrop-blur-sm border-[#1f2227]"
       }`}
     >
-      <div className="flex items-center gap-2.5">
+      {/* Mobile Bar: [Menu] [Brand / Thread Title] [Search] [New +] */}
+      <div className="flex items-center gap-2 min-w-0 flex-1 md:hidden">
+        {onOpenMobileMenu && (
+          <button
+            type="button"
+            onClick={onOpenMobileMenu}
+            aria-label="Open navigation menu"
+            className={`size-9 inline-flex items-center justify-center -ml-1 rounded-xl transition-colors cursor-pointer shrink-0 ${
+              isLight
+                ? "text-[#374151] active:bg-[#f3f4f6] hover:bg-[#f3f4f6]"
+                : "text-[#9ca3af] active:bg-[#1f2124] hover:bg-[#1f2124]"
+            }`}
+          >
+            <PanelLeft className="size-5" />
+          </button>
+        )}
+        <div className="flex items-center gap-2 min-w-0">
+          {mobileTitle === "ELI" && (
+            <svg
+              className="size-[20px] shrink-0 text-[#0d9488]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M12 2L3 7v10l9 5 9-5V7l-9-5z" />
+              <path d="M12 22V12" />
+              <path d="M21 7l-9 5" />
+              <path d="M3 7l9 5" />
+              <circle
+                cx="12"
+                cy="12"
+                r="2.5"
+                fill={isLight ? "#ffffff" : "#101214"}
+                stroke="currentColor"
+                strokeWidth="1.5"
+              />
+            </svg>
+          )}
+          <span
+            className={`text-[15.5px] font-semibold tracking-tight truncate ${
+              isLight ? "text-[#111827]" : "text-[#e6edf3]"
+            }`}
+          >
+            {mobileTitle}
+          </span>
+        </div>
+      </div>
+
+      {/* Mobile Right Actions: Quick Search + New Research */}
+      <div className="flex items-center gap-0.5 md:hidden shrink-0">
+        {onOpenSearch && (
+          <button
+            type="button"
+            onClick={onOpenSearch}
+            aria-label="Search research"
+            className={`size-9 inline-flex items-center justify-center rounded-xl transition-colors cursor-pointer ${
+              isLight
+                ? "text-[#374151] active:bg-[#f3f4f6] hover:bg-[#f3f4f6]"
+                : "text-[#9ca3af] active:bg-[#1f2124] hover:bg-[#1f2124]"
+            }`}
+          >
+            <Search className="size-[19px]" />
+          </button>
+        )}
+        <Link
+          href="/research"
+          aria-label="New research"
+          className={`size-9 inline-flex items-center justify-center rounded-xl transition-colors ${
+            isLight
+              ? "text-[#374151] active:bg-[#f3f4f6] hover:bg-[#f3f4f6]"
+              : "text-[#9ca3af] active:bg-[#1f2124] hover:bg-[#1f2124]"
+          }`}
+        >
+          <Plus className="size-5" />
+        </Link>
+      </div>
+
+      {/* Desktop Right: Account Avatar Dropdown / Sign In */}
+      <div className="hidden md:flex items-center gap-2.5">
         {!loading &&
           (authenticated && user ? (
             <DropdownMenu>

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   MultiTurnThreadView,
   type ThreadTurn,
@@ -26,6 +26,7 @@ export default function ResearchSessionPage() {
   const [initialTurns, setInitialTurns] = useState<ThreadTurn[]>([]);
   const [autoStartQuery, setAutoStartQuery] = useState<string | null>(null);
   const [autoStartMode, setAutoStartMode] = useState<ResearchMode>("auto");
+  const [autoStartDocCodes, setAutoStartDocCodes] = useState<string[] | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -41,6 +42,7 @@ export default function ResearchSessionPage() {
       setInitialTurns([]);
       setAutoStartQuery(pending.query);
       setAutoStartMode(pending.mode);
+      setAutoStartDocCodes(pending.docCodes);
       setLoading(false);
       return;
     }
@@ -54,7 +56,10 @@ export default function ResearchSessionPage() {
         setInitialTurns(
           session.turns.map((t) => ({
             localId: t.query_id,
+            queryId: t.query_id,
+            parentQueryId: t.parent_query_id ?? null,
             query: t.query,
+            attachedDocCodes: t.attached_doc_codes,
             isStreaming: false,
             statusStep: null,
             plan: null,
@@ -74,7 +79,10 @@ export default function ResearchSessionPage() {
           setInitialTurns([
             {
               localId: single.query_id,
+              queryId: single.query_id,
+              parentQueryId: null,
               query: single.query,
+              attachedDocCodes: single.attached_doc_codes,
               isStreaming: false,
               statusStep: null,
               plan: null,
@@ -100,12 +108,57 @@ export default function ResearchSessionPage() {
   if (loading) {
     return (
       <div
-        className={`flex-1 flex items-center justify-center gap-2 text-sm ${
-          isLight ? "bg-white text-[#64748b]" : "bg-[#101214] text-[#8b949e]"
+        className={`flex-1 overflow-y-auto ${
+          isLight ? "bg-white" : "bg-[#101214]"
         }`}
+        aria-busy="true"
+        aria-label="Loading research thread"
       >
-        <Loader2 className="size-4 animate-spin text-[#0d9488]" />
-        <span>Loading multi-turn research thread...</span>
+        <div className="max-w-3xl mx-auto px-4 sm:px-8 py-8 space-y-6">
+          {/* User question bubble skeleton */}
+          <div className="flex justify-end">
+            <Skeleton
+              resolvedTheme={resolvedTheme}
+              className="h-11 w-2/3 rounded-2xl"
+            />
+          </div>
+
+          {/* Grounded legal memo skeleton */}
+          <div
+            className={`rounded-2xl border p-5 space-y-4 ${
+              isLight
+                ? "bg-white border-[#e2e8f0]"
+                : "bg-[#16181a] border-[#232528]"
+            }`}
+          >
+            <Skeleton resolvedTheme={resolvedTheme} className="h-5 w-44" />
+            <div className="space-y-2">
+              <Skeleton resolvedTheme={resolvedTheme} className="h-3.5 w-full" />
+              <Skeleton resolvedTheme={resolvedTheme} className="h-3.5 w-11/12" />
+              <Skeleton resolvedTheme={resolvedTheme} className="h-3.5 w-4/5" />
+            </div>
+            <Skeleton resolvedTheme={resolvedTheme} className="h-4 w-56 mt-2" />
+            <div className="space-y-2">
+              <Skeleton resolvedTheme={resolvedTheme} className="h-3.5 w-full" />
+              <Skeleton resolvedTheme={resolvedTheme} className="h-3.5 w-10/12" />
+              <Skeleton resolvedTheme={resolvedTheme} className="h-3.5 w-3/4" />
+            </div>
+            <div className="flex flex-wrap gap-2 pt-2">
+              <Skeleton
+                resolvedTheme={resolvedTheme}
+                className="h-6 w-36 rounded-full"
+              />
+              <Skeleton
+                resolvedTheme={resolvedTheme}
+                className="h-6 w-44 rounded-full"
+              />
+              <Skeleton
+                resolvedTheme={resolvedTheme}
+                className="h-6 w-32 rounded-full"
+              />
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -136,6 +189,7 @@ export default function ResearchSessionPage() {
       initialTurns={initialTurns}
       autoStartQuery={autoStartQuery}
       autoStartMode={autoStartMode}
+      autoStartDocCodes={autoStartDocCodes}
       resolvedTheme={resolvedTheme}
       onResetToNew={() => router.push("/research")}
     />

@@ -3,14 +3,19 @@
 import React, { KeyboardEvent, useEffect, useRef, useState } from "react";
 import {
   ArrowUp,
+  AtSign,
+  BookOpen,
   BrainCircuit,
   Check,
   ChevronDown,
+  Scale,
   Sparkles,
   Square,
+  X,
   Zap,
 } from "lucide-react";
-import type { ResearchMode } from "@/lib/eli-api";
+import type { CorpusDocumentItem, ResearchMode } from "@/lib/eli-api";
+import { LawPickerCommand } from "./LawPickerCommand";
 
 interface ResearchInputBoxProps {
   value: string;
@@ -20,6 +25,8 @@ interface ResearchInputBoxProps {
   isStreaming?: boolean;
   mode?: ResearchMode;
   onModeChange?: (mode: ResearchMode) => void;
+  attachedDocs?: CorpusDocumentItem[];
+  onAttachedDocsChange?: (docs: CorpusDocumentItem[]) => void;
   placeholder?: string;
   disabled?: boolean;
   resolvedTheme?: "dark" | "light";
@@ -59,13 +66,42 @@ export function ResearchInputBox({
   isStreaming = false,
   mode = "auto",
   onModeChange,
+  attachedDocs = [],
+  onAttachedDocsChange,
   placeholder = "Ask an Ethiopian legal question...",
   disabled = false,
   resolvedTheme = "light",
 }: ResearchInputBoxProps) {
   const isLight = resolvedTheme === "light";
   const [menuOpen, setMenuOpen] = useState(false);
+  const [lawPickerOpen, setLawPickerOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const triggeredByAtRef = useRef(false);
+
+  const handleToggleDoc = (doc: CorpusDocumentItem) => {
+    if (!onAttachedDocsChange) return;
+    const exists = attachedDocs.some((d) => d.doc_code === doc.doc_code);
+    const next = exists
+      ? attachedDocs.filter((d) => d.doc_code !== doc.doc_code)
+      : [...attachedDocs, doc];
+    onAttachedDocsChange(next);
+    if (triggeredByAtRef.current && value.endsWith("@")) {
+      onChange(value.slice(0, -1));
+      triggeredByAtRef.current = false;
+    }
+  };
+
+  const handleTextChange = (nextVal: string) => {
+    onChange(nextVal);
+    if (
+      onAttachedDocsChange &&
+      nextVal.length > value.length &&
+      (nextVal === "@" || /\s@$/.test(nextVal))
+    ) {
+      triggeredByAtRef.current = true;
+      setLawPickerOpen(true);
+    }
+  };
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -93,21 +129,55 @@ export function ResearchInputBox({
   return (
     <div className="w-full max-w-[740px] mx-auto">
       <div
-        className={`relative w-full rounded-2xl border px-4 pt-3.5 pb-2.5 transition-all ${
+        className={`relative w-full rounded-2xl border px-3 sm:px-4 pt-3 sm:pt-3.5 pb-2 sm:pb-2.5 transition-all ${
           isLight
             ? "border-[#e2e5ea] bg-white shadow-[0_2px_12px_rgba(15,23,42,0.04)] focus-within:border-[#cbd5e1] focus-within:shadow-[0_4px_18px_rgba(15,23,42,0.07)]"
             : "border-[#272a2f] bg-[#16181b] shadow-[0_2px_12px_rgba(0,0,0,0.25)] focus-within:border-[#3b4048]"
         }`}
       >
-        {/* Text Area */}
+        {/* Attached Laws Pills */}
+        {attachedDocs.length > 0 && onAttachedDocsChange && (
+          <div className="flex flex-wrap items-center gap-1.5 mb-2.5">
+            {attachedDocs.map((doc) => {
+              const title = doc.title_en || doc.title_am || doc.doc_code;
+              return (
+                <span
+                  key={doc.doc_code}
+                  className={`inline-flex items-center gap-1.5 max-w-[240px] pl-2 pr-1.5 py-0.5 rounded-lg text-[12px] font-medium border ${
+                    isLight
+                      ? "bg-[#f0fdfa] border-[#99f6e4] text-[#0f766e]"
+                      : "bg-[#132221] border-[#1f4d49] text-[#5eead4]"
+                  }`}
+                >
+                  {doc.hierarchy_level === 5 ? (
+                    <Scale className="size-3 shrink-0" />
+                  ) : (
+                    <BookOpen className="size-3 shrink-0" />
+                  )}
+                  <span className="truncate">{title}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleDoc(doc)}
+                    aria-label={`Remove ${title}`}
+                    className="p-0.5 rounded hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer shrink-0"
+                  >
+                    <X className="size-3" />
+                  </button>
+                </span>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Text Area (16px on mobile prevents iOS Safari focus zoom) */}
         <textarea
           rows={2}
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => handleTextChange(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
           disabled={disabled}
-          className={`w-full resize-none bg-transparent pr-2 pl-0.5 text-[15px] sm:text-[15.5px] focus:outline-none leading-relaxed min-h-[50px] ${
+          className={`w-full resize-none bg-transparent pr-2 pl-0.5 text-[16px] sm:text-[15.5px] focus:outline-none leading-relaxed min-h-[48px] sm:min-h-[50px] ${
             isLight
               ? "text-[#111827] placeholder:text-[#94a3b8]"
               : "text-[#e6edf3] placeholder:text-[#636b76]"
@@ -135,7 +205,7 @@ export function ResearchInputBox({
                     <ChevronDown className="size-3 opacity-60" />
                   </button>
 
-                  {menuOpen && (
+                {menuOpen && (
                     <div
                       className={`absolute left-0 bottom-full mb-2 w-[260px] rounded-xl border p-1.5 z-50 shadow-lg ${
                         isLight
@@ -200,27 +270,50 @@ export function ResearchInputBox({
                     </div>
                   )}
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    onModeChange(mode === "deep" ? "auto" : "deep")
-                  }
-                  title="Toggle multi-step Deep Research mode"
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium border transition-colors cursor-pointer ${
-                    mode === "deep"
-                      ? isLight
-                        ? "border-teal-200 bg-teal-50 text-teal-800"
-                        : "border-teal-800 bg-teal-950/60 text-teal-300"
-                      : isLight
-                      ? "border-transparent text-[#64748b] hover:bg-[#f3f4f6] hover:text-[#111827]"
-                      : "border-transparent text-[#8b949e] hover:bg-[#23262b] hover:text-white"
-                  }`}
-                >
-                  <BrainCircuit className="size-3.5" />
-                  <span className="hidden sm:inline">Deep Research</span>
-                </button>
               </>
+            )}
+
+            {onAttachedDocsChange && (
+              <LawPickerCommand
+                open={lawPickerOpen}
+                onOpenChange={(open) => {
+                  setLawPickerOpen(open);
+                  if (!open) triggeredByAtRef.current = false;
+                }}
+                selectedDocs={attachedDocs}
+                onToggleDoc={handleToggleDoc}
+                onClearAll={() => onAttachedDocsChange([])}
+                resolvedTheme={resolvedTheme}
+                trigger={
+                  <button
+                    type="button"
+                    title="Attach Ethiopian laws or proclamations (or type @)"
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium border transition-colors cursor-pointer ${
+                      attachedDocs.length > 0
+                        ? isLight
+                          ? "border-teal-200 bg-teal-50 text-teal-800"
+                          : "border-teal-800 bg-teal-950/60 text-teal-300"
+                        : isLight
+                        ? "border-transparent text-[#64748b] hover:bg-[#f3f4f6] hover:text-[#111827]"
+                        : "border-transparent text-[#8b949e] hover:bg-[#23262b] hover:text-white"
+                    }`}
+                  >
+                    <AtSign className="size-3.5" />
+                    <span>
+                      {attachedDocs.length > 0 ? (
+                        `${attachedDocs.length} ${
+                          attachedDocs.length === 1 ? "Law" : "Laws"
+                        }`
+                      ) : (
+                        <>
+                          <span className="sm:hidden">Attach</span>
+                          <span className="hidden sm:inline">Attach Law</span>
+                        </>
+                      )}
+                    </span>
+                  </button>
+                }
+              />
             )}
           </div>
 
@@ -232,7 +325,7 @@ export function ResearchInputBox({
                 onClick={onStop}
                 aria-label="Stop generation"
                 title="Stop generation"
-                className={`size-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
+                className={`size-9 sm:size-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
                   isLight
                     ? "bg-[#111827] text-white hover:bg-[#374151]"
                     : "bg-white text-black hover:bg-neutral-200"
@@ -246,7 +339,7 @@ export function ResearchInputBox({
                 onClick={onSubmit}
                 disabled={!value.trim() || disabled}
                 aria-label="Submit message"
-                className={`size-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
+                className={`size-9 sm:size-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
                   value.trim() && !disabled
                     ? "bg-[#0d9488] text-white hover:bg-[#0f766e]"
                     : isLight
@@ -263,12 +356,11 @@ export function ResearchInputBox({
 
       {/* Legal Disclaimer */}
       <p
-        className={`mt-2 text-center text-[11.5px] ${
+        className={`mt-2 text-center text-[11px] ${
           isLight ? "text-[#94a3b8]" : "text-[#555d68]"
         }`}
       >
-        ELI is an AI legal research assistant grounded in Ethiopian statutes and
-        Cassation precedents. Verify advice with a qualified advocate.
+        ELI can make mistakes. Verify citations.
       </p>
     </div>
   );

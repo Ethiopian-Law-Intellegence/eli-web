@@ -1,0 +1,74 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+
+export type ResponseLanguage = "auto" | "en" | "am";
+
+export interface LanguageOption {
+  readonly code: string;
+  readonly label: string;
+  readonly nativeLabel?: string;
+  readonly available: boolean;
+}
+
+export const ETHIOPIAN_LANGUAGES: readonly LanguageOption[] = [
+  { code: "auto", label: "Auto (Match my question)", available: true },
+  { code: "en", label: "English", available: true },
+  { code: "am", label: "Amharic", nativeLabel: "አማርኛ", available: true },
+  { code: "om", label: "Afaan Oromo", available: false },
+  { code: "ti", label: "Tigrigna", nativeLabel: "ትግርኛ", available: false },
+  { code: "so", label: "Somali", nativeLabel: "Af-Soomaali", available: false },
+  { code: "sid", label: "Sidama", nativeLabel: "Sidaamu Afoo", available: false },
+  { code: "aa", label: "Afar", nativeLabel: "Qafaraf", available: false },
+  { code: "wal", label: "Wolaytta", available: false },
+];
+
+const STORAGE_KEY = "eli-response-language";
+const CHANGE_EVENT = "eli-language-changed";
+const VALID_CODES = new Set<ResponseLanguage>(["auto", "en", "am"]);
+
+export function getStoredResponseLanguage(): ResponseLanguage {
+  if (typeof window === "undefined") return "auto";
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY)?.trim().toLowerCase();
+    if (raw && VALID_CODES.has(raw as ResponseLanguage)) {
+      return raw as ResponseLanguage;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return "auto";
+}
+
+export function useResponseLanguage() {
+  const [responseLanguage, setResponseLanguageState] =
+    useState<ResponseLanguage>("auto");
+
+  useEffect(() => {
+    setResponseLanguageState(getStoredResponseLanguage());
+
+    const sync = () => setResponseLanguageState(getStoredResponseLanguage());
+    window.addEventListener(CHANGE_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(CHANGE_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
+
+  const setResponseLanguage = useCallback((code: string) => {
+    const norm = code.trim().toLowerCase() as ResponseLanguage;
+    const safe: ResponseLanguage = VALID_CODES.has(norm) ? norm : "auto";
+    setResponseLanguageState(safe);
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, safe);
+      } catch {
+        // ignore storage errors
+      }
+      window.dispatchEvent(new Event(CHANGE_EVENT));
+    }
+  }, []);
+
+  return { responseLanguage, setResponseLanguage };
+}

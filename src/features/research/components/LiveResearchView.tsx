@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import {
   AlertTriangle,
+  ArrowLeft,
   BookOpen,
   Check,
   ChevronDown,
@@ -21,6 +22,7 @@ import {
   fetchPassageDetail,
   getPassagePdfUrl,
   submitQueryFeedback,
+  type CorpusDocumentItem,
   type FeedbackReason,
   type LegalAnswer,
   type PassageDetail,
@@ -30,6 +32,10 @@ import {
   type VerifiedCitation,
 } from "@/lib/eli-api";
 import { PdfViewer } from "@/features/pdf-viewer/components/PdfViewer";
+import {
+  PromptMessageBubble,
+  type PromptVersionInfo,
+} from "./PromptMessageBubble";
 
 export interface SelectedEvidence {
   passageId: string;
@@ -50,6 +56,7 @@ export interface SelectedEvidence {
 
 interface LiveResearchViewProps {
   query: string;
+  attachedDocCodes?: string[];
   isStreaming: boolean;
   statusStep: StreamStatusPayload | null;
   streamedAuthorities: RetrievedPassage[];
@@ -58,9 +65,28 @@ interface LiveResearchViewProps {
   error: string | null;
   onNewResearch: () => void;
   onSelectEvidence: (evidence: SelectedEvidence) => void;
-  onUndo?: () => void;
+  versionInfo?: PromptVersionInfo;
   onRetry?: () => void;
+  onEditSubmit?: (newQuery: string, newDocCodes: string[]) => void;
   resolvedTheme?: "dark" | "light";
+}
+
+function formatCitationSubtitle(cit: VerifiedCitation, short = false): string {
+  if (cit.cassation_file_number) {
+    return short
+      ? `ሰ/መ/ቁ ${cit.cassation_file_number}`
+      : `Cassation File No. ${cit.cassation_file_number}`;
+  }
+  if (cit.article_number) {
+    if (cit.article_number.trim().toUpperCase() === "PREAMBLE") {
+      return "Preamble";
+    }
+    return short ? `Art. ${cit.article_number}` : `Article ${cit.article_number}`;
+  }
+  if (cit.canonical_passage_key?.toUpperCase().includes(":PREAMBLE")) {
+    return "Preamble";
+  }
+  return "General Provision";
 }
 
 function keyciteBadgeClass(signal: string, isLight: boolean): string {
@@ -202,6 +228,7 @@ function renderLegalMarkdown(
 
 export function LiveResearchView({
   query,
+  attachedDocCodes,
   isStreaming,
   statusStep,
   streamedAuthorities,
@@ -210,14 +237,19 @@ export function LiveResearchView({
   error,
   onNewResearch,
   onSelectEvidence,
-  onUndo,
+  versionInfo,
   onRetry,
+  onEditSubmit,
   resolvedTheme = "light",
 }: LiveResearchViewProps) {
   const [isStepsOpen, setIsStepsOpen] = useState(true);
-  const [copiedPrompt, setCopiedPrompt] = useState(false);
   const [copiedAnswer, setCopiedAnswer] = useState(false);
   const [feedback, setFeedback] = useState<"up" | "down" | null>(null);
+
+  const effectiveDocCodes =
+    attachedDocCodes && attachedDocCodes.length > 0
+      ? attachedDocCodes
+      : answer?.attached_doc_codes ?? [];
   const [feedbackReason, setFeedbackReason] = useState<FeedbackReason | null>(null);
   const isLight = resolvedTheme === "light";
 
@@ -227,17 +259,6 @@ export function LiveResearchView({
     { code: "MISSING_CASSATION", label: "Missing Cassation" },
     { code: "POOR_TRANSLATION", label: "Poor Amharic" },
   ];
-
-  const handleCopyPrompt = async () => {
-    if (!query) return;
-    try {
-      await navigator.clipboard.writeText(query);
-      setCopiedPrompt(true);
-      setTimeout(() => setCopiedPrompt(false), 1800);
-    } catch {
-      // ignore clipboard errors
-    }
-  };
 
   const promptTimeLabel = (() => {
     const raw =
@@ -330,11 +351,7 @@ export function LiveResearchView({
       passageId: cit.passage_id,
       citationIndex: cit.citation_index,
       title: cit.doc_title_en || cit.doc_title_am || cit.doc_code,
-      subtitle: cit.cassation_file_number
-        ? `Cassation File No. ${cit.cassation_file_number}`
-        : cit.article_number
-        ? `Article ${cit.article_number}`
-        : cit.canonical_passage_key,
+      subtitle: formatCitationSubtitle(cit, false),
       legalStatus: cit.legal_status,
       keyciteSignal: cit.keycite_signal,
       pdfRelpath: cit.source_pdf_relpath,
@@ -377,59 +394,17 @@ export function LiveResearchView({
 
   return (
     <div className="w-full max-w-[760px] mx-auto space-y-5 pb-4 pt-2 relative">
-      {/* User Query Bubble */}
-      <div className="group flex flex-col items-end">
-        <div
-          className={`max-w-[540px] rounded-2xl border px-5 py-3.5 text-[15.5px] leading-relaxed ${
-            isLight
-              ? "border-[#e2e8f0] bg-[#f8f9fa] text-[#111827]"
-              : "border-[#232528] bg-[#1c1e20] text-[#e6edf3]"
-          }`}
-        >
-          {query}
-        </div>
-        <div
-          className={`mt-1.5 pr-1 flex items-center gap-2 text-[12px] opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-150 ${
-            isLight ? "text-[#64748b]" : "text-[#8b949e]"
-          }`}
-        >
-          <span className="select-none">{promptTimeLabel}</span>
-          <button
-            type="button"
-            onClick={handleCopyPrompt}
-            title={copiedPrompt ? "Copied" : "Copy prompt"}
-            aria-label="Copy prompt"
-            className={`inline-flex items-center justify-center p-1 rounded-md transition-colors cursor-pointer ${
-              copiedPrompt
-                ? "text-[#10b981]"
-                : isLight
-                ? "hover:bg-[#f1f5f9] hover:text-[#111827]"
-                : "hover:bg-[#1e2227] hover:text-white"
-            }`}
-          >
-            {copiedPrompt ? (
-              <Check className="size-3.5" />
-            ) : (
-              <Copy className="size-3.5" />
-            )}
-          </button>
-          {onUndo && !isStreaming && (
-            <button
-              type="button"
-              onClick={onUndo}
-              title="Undo to this prompt"
-              aria-label="Undo to this prompt"
-              className={`inline-flex items-center justify-center p-1 rounded-md transition-colors cursor-pointer ${
-                isLight
-                  ? "hover:bg-[#f1f5f9] hover:text-[#111827]"
-                  : "hover:bg-[#1e2227] hover:text-white"
-              }`}
-            >
-              <Undo2 className="size-3.5" />
-            </button>
-          )}
-        </div>
-      </div>
+      {/* User Query Bubble (Claude-style: timestamp, Retry, Edit, Copy, < 1 / 2 >) */}
+      <PromptMessageBubble
+        query={query}
+        attachedDocCodes={effectiveDocCodes}
+        timestampLabel={promptTimeLabel}
+        isStreaming={isStreaming}
+        versionInfo={versionInfo}
+        onRetry={onRetry}
+        onEditSubmit={onEditSubmit}
+        resolvedTheme={resolvedTheme}
+      />
 
       {/* Live SSE Pipeline Progress */}
       <div className="space-y-2">
@@ -472,7 +447,7 @@ export function LiveResearchView({
 
         {isStepsOpen && (passages.length > 0 || isStreaming) && (
           <div
-            className={`rounded-2xl border p-4 text-xs ml-9 space-y-3 ${
+            className={`rounded-2xl border p-3.5 sm:p-4 text-xs ml-0 sm:ml-9 space-y-3 ${
               isLight
                 ? "border-[#e2e8f0] bg-[#f8f9fa] text-[#334155]"
                 : "border-[#232528] bg-[#16181a] text-[#cbd5e1]"
@@ -541,7 +516,7 @@ export function LiveResearchView({
       {/* Error Banner (Clean Lawyer-Facing Message + Retry Button) */}
       {error && (
         <div
-          className={`ml-9 rounded-xl border px-4 py-3 text-sm flex items-start justify-between gap-3 ${
+          className={`ml-0 sm:ml-9 rounded-xl border px-3.5 sm:px-4 py-3 text-sm flex items-start justify-between gap-3 ${
             isLight
               ? "border-amber-200 bg-amber-50/80 text-amber-950"
               : "border-amber-900/70 bg-amber-950/30 text-amber-200"
@@ -580,7 +555,7 @@ export function LiveResearchView({
       {/* Abstention Warning */}
       {answer?.abstained && (
         <div
-          className={`ml-9 rounded-xl border px-4 py-3 text-sm flex items-start gap-2.5 ${
+          className={`ml-0 sm:ml-9 rounded-xl border px-3.5 sm:px-4 py-3 text-sm flex items-start gap-2.5 ${
             isLight
               ? "border-amber-200 bg-amber-50 text-amber-900"
               : "border-amber-900 bg-amber-950/40 text-amber-200"
@@ -589,7 +564,7 @@ export function LiveResearchView({
           <AlertTriangle className="size-4 shrink-0 mt-0.5" />
           <div>
             <p className="font-semibold">
-              Abstained — Insufficient Verified Ethiopian Legal Authority
+              Insufficient Verified Ethiopian Legal Authority
             </p>
             {answer.abstention_reason && (
               <p className="text-xs mt-1 opacity-90">
@@ -603,7 +578,7 @@ export function LiveResearchView({
       {/* Grounded Legal Memo */}
       {answer && (
         <div
-          className={`ml-9 text-[15px] ${
+          className={`ml-0 sm:ml-9 text-[15px] ${
             isLight ? "text-[#1f2937]" : "text-[#d1d5db]"
           }`}
         >
@@ -711,7 +686,7 @@ export function LiveResearchView({
 
       {/* Verified Citations Cards */}
       {citations.length > 0 && (
-        <div className="ml-9 pt-4 space-y-2.5">
+        <div className="ml-0 sm:ml-9 pt-4 space-y-2.5">
           <div className="flex items-center gap-2">
             <BookOpen className="size-4 text-[#0d9488]" />
             <h4
@@ -763,13 +738,7 @@ export function LiveResearchView({
                     isLight ? "text-[#64748b]" : "text-[#8b949e]"
                   }`}
                 >
-                  <span>
-                    {cit.cassation_file_number
-                      ? `ሰ/መ/ቁ ${cit.cassation_file_number}`
-                      : cit.article_number
-                      ? `Art. ${cit.article_number}`
-                      : cit.canonical_passage_key}
-                  </span>
+                  <span>{formatCitationSubtitle(cit, true)}</span>
                   {cit.source_pdf_filename && (
                     <span>
                       {cit.source_pdf_filename}
@@ -900,40 +869,55 @@ export function EvidenceSplitPanel({
     >
       {/* Top Header */}
       <div
-        className={`flex items-center justify-between px-5 py-3 border-b shrink-0 ${
+        className={`flex items-center justify-between gap-2 px-3 sm:px-5 py-2.5 sm:py-3 border-b shrink-0 ${
           isLight ? "bg-white border-[#eaecf0]" : "bg-[#16181a] border-[#232528]"
         }`}
       >
-        <div className="min-w-0 pr-3">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded bg-[#0d9488] text-white text-[11px] font-bold">
-              [{evidence.citationIndex}]
-            </span>
-            <h3 className="text-[14px] font-semibold truncate">
-              {evidence.title}
-            </h3>
-          </div>
-          <p
-            className={`text-[12px] font-mono mt-0.5 truncate ${
-              isLight ? "text-[#64748b]" : "text-[#8b949e]"
+        <div className="flex items-center gap-2 min-w-0 flex-1">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Back to research"
+            className={`lg:hidden inline-flex items-center justify-center size-8 -ml-1 rounded-lg shrink-0 cursor-pointer transition-colors ${
+              isLight
+                ? "text-[#374151] hover:bg-[#f1f5f9]"
+                : "text-[#cbd5e1] hover:bg-[#232528]"
             }`}
           >
-            {evidence.subtitle}
-            {evidence.pageStart != null
-              ? ` · Pages ${evidence.pageStart}${
-                  evidence.pageEnd && evidence.pageEnd !== evidence.pageStart
-                    ? `–${evidence.pageEnd}`
-                    : ""
-                }`
-              : ""}
-          </p>
+            <ArrowLeft className="size-4.5" />
+          </button>
+
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded bg-[#0d9488] text-white text-[11px] font-bold shrink-0">
+                [{evidence.citationIndex}]
+              </span>
+              <h3 className="text-[13.5px] sm:text-[14px] font-semibold truncate">
+                {evidence.title}
+              </h3>
+            </div>
+            <p
+              className={`text-[11.5px] sm:text-[12px] font-mono mt-0.5 truncate ${
+                isLight ? "text-[#64748b]" : "text-[#8b949e]"
+              }`}
+            >
+              {evidence.subtitle}
+              {evidence.pageStart != null
+                ? ` · Pages ${evidence.pageStart}${
+                    evidence.pageEnd && evidence.pageEnd !== evidence.pageStart
+                      ? `–${evidence.pageEnd}`
+                      : ""
+                  }`
+                : ""}
+            </p>
+          </div>
         </div>
 
         <button
           type="button"
           onClick={onClose}
           aria-label="Close evidence panel"
-          className={`p-1.5 rounded-lg cursor-pointer ${
+          className={`hidden lg:inline-flex p-1.5 rounded-lg cursor-pointer shrink-0 ${
             isLight
               ? "text-[#64748b] hover:bg-[#f1f5f9] hover:text-[#111827]"
               : "text-[#8b949e] hover:bg-[#232528] hover:text-white"
@@ -945,7 +929,7 @@ export function EvidenceSplitPanel({
 
       {/* Dual-Tab Bar: Official PDF (Default) | Clean Text (Copy) */}
       <div
-        className={`flex items-center justify-between px-4 py-2 border-b shrink-0 ${
+        className={`flex items-center justify-between gap-2 px-3 sm:px-4 py-2 border-b shrink-0 ${
           isLight ? "bg-[#f8f9fa] border-[#eaecf0]" : "bg-[#14171a] border-[#232528]"
         }`}
       >
@@ -953,7 +937,7 @@ export function EvidenceSplitPanel({
           <button
             type="button"
             onClick={() => setActiveTab("pdf")}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12.5px] font-medium cursor-pointer transition-colors ${
+            className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[12px] sm:text-[12.5px] font-medium cursor-pointer transition-colors ${
               activeTab === "pdf"
                 ? isLight
                   ? "bg-white text-[#111827] shadow-xs border border-[#e2e8f0]"
@@ -970,7 +954,7 @@ export function EvidenceSplitPanel({
           <button
             type="button"
             onClick={() => setActiveTab("text")}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12.5px] font-medium cursor-pointer transition-colors ${
+            className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[12px] sm:text-[12.5px] font-medium cursor-pointer transition-colors ${
               activeTab === "text"
                 ? isLight
                   ? "bg-white text-[#111827] shadow-xs border border-[#e2e8f0]"
@@ -981,7 +965,8 @@ export function EvidenceSplitPanel({
             }`}
           >
             <BookOpen className="size-3.5 text-[#0d9488]" />
-            <span>Clean Text (Copy)</span>
+            <span className="sm:hidden">Text</span>
+            <span className="hidden sm:inline">Clean Text (Copy)</span>
           </button>
         </div>
 

@@ -1,11 +1,19 @@
 "use client";
 
-import React, { useState, useRef, useEffect, useCallback } from "react";
+import React, { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { Minimize2, Check, Loader2 } from "lucide-react";
+import { ArrowDown, Minimize2, Check, Loader2 } from "lucide-react";
 import { ResearchEmptyState } from "@/features/research/components/ResearchEmptyState";
 import { ResearchInputBox } from "@/features/research/components/ResearchInputBox";
+import { loadCorpusDocsOnce } from "@/features/research/components/LawPickerCommand";
 import { useAuth } from "@/features/auth/context/AuthContext";
+import { getStoredJurisdiction } from "@/features/settings/hooks/useDefaultJurisdiction";
+import { getStoredResponseLanguage } from "@/features/settings/hooks/useResponseLanguage";
+import {
+  buildActiveBranch,
+  getParentKey,
+  type BranchableNode,
+} from "@/features/research/lib/conversationTree";
 import {
   LiveResearchView,
   EvidenceSplitPanel,
@@ -14,9 +22,11 @@ import {
 import {
   clearPendingNewSession,
   compactResearchSession,
+  consumePendingResearchDraft,
   setPendingNewSession,
   streamResearchAnswer,
   undoSessionTurns,
+  type CorpusDocumentItem,
   type LegalAnswer,
   type ResearchMode,
   type RetrievedPassage,
@@ -26,9 +36,12 @@ import {
   type StreamStatusPayload,
 } from "@/lib/eli-api";
 
-export interface ThreadTurn {
+export interface ThreadTurn extends BranchableNode {
   localId: string;
+  queryId?: string | null;
+  parentQueryId?: string | null;
   query: string;
+  attachedDocCodes?: string[];
   isStreaming: boolean;
   statusStep: StreamStatusPayload | null;
   plan: StreamPlanPayload | null;
@@ -45,6 +58,7 @@ interface MultiTurnThreadViewProps {
   initialTurns?: ThreadTurn[];
   autoStartQuery?: string | null;
   autoStartMode?: ResearchMode;
+  autoStartDocCodes?: string[];
   resolvedTheme?: "dark" | "light";
   onResetToNew?: () => void;
 }
@@ -65,6 +79,7 @@ export function MultiTurnThreadView({
   initialTurns = EMPTY_TURNS,
   autoStartQuery = null,
   autoStartMode = "auto",
+  autoStartDocCodes,
   resolvedTheme = "light",
   onResetToNew,
 }: MultiTurnThreadViewProps) {
@@ -79,15 +94,33 @@ export function MultiTurnThreadView({
   const isLight = resolvedTheme === "light";
   const [sessionId, setSessionId] = useState<string | null>(initialSessionId);
   const [turns, setTurns] = useState<ThreadTurn[]>(initialTurns);
+  const [activeChildByParent, setActiveChildByParent] = useState<
+    Record<string, string>
+  >({});
   const [inputQuery, setInputQuery] = useState("");
+  const [attachedDocs, setAttachedDocs] = useState<CorpusDocumentItem[]>([]);
   const [mode, setMode] = useState<ResearchMode>(autoStartMode);
+
+  const activeBranch = useMemo(
+    () => buildActiveBranch(turns, activeChildByParent),
+    [turns, activeChildByParent]
+  );
   const [compacting, setCompacting] = useState(false);
   const [compactedNotice, setCompactedNotice] = useState<string | null>(null);
   const [selectedEvidence, setSelectedEvidence] =
     useState<SelectedEvidence | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const autoStartedRef = useRef(false);
+  const [showScrollDown, setShowScrollDown] = useState(false);
+
+  const handleThreadScroll = useCallback(() => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    setShowScrollDown(distanceFromBottom > 140);
+  }, []);
 
   const isAnyStreaming = turns.some((t) => t.isStreaming);
 
@@ -104,7 +137,12 @@ export function MultiTurnThreadView({
     async (
       rawQuery: string,
       targetSessionId: string,
-      targetMode: ResearchMode
+      targetMode: ResearchMode,
+      targetDocCodes?: string[],
+      branchOptions?: {
+        parentQueryId?: string | null;
+        isRootBranch?: boolean;
+      }
     ) => {
       const trimmed = rawQuery.trim();
       if (!trimmed) return;
@@ -113,10 +151,17 @@ export function MultiTurnThreadView({
       const controller = new AbortController();
       abortRef.current = controller;
 
+      const resolvedParentId = branchOptions?.isRootBranch
+        ? null
+        : branchOptions?.parentQueryId ?? null;
+      const parentKey = getParentKey(resolvedParentId);
       const localId = `turn-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       const newTurn: ThreadTurn = {
         localId,
+        queryId: null,
+        parentQueryId: resolvedParentId,
         query: trimmed,
+        attachedDocCodes: targetDocCodes?.length ? targetDocCodes : undefined,
         isStreaming: true,
         statusStep: {
           phase: "planning",
@@ -133,8 +178,10 @@ export function MultiTurnThreadView({
       };
 
       setInputQuery("");
+      setAttachedDocs([]);
       setCompactedNotice(null);
       setTurns((prev) => [...prev, newTurn]);
+      setActiveChildByParent((prev) => ({ ...prev, [parentKey]: localId }));
       requestAnimationFrame(() => {
         bottomRef.current?.scrollIntoView({ behavior: "smooth" });
       });
@@ -154,10 +201,24 @@ export function MultiTurnThreadView({
                 retrievalMs: payload.timings_ms.total_ms,
               })),
             onAnswer: (ans) =>
-              updateTurn(localId, (t) => ({ ...t, answer: ans })),
-            onDone: ({ session_id }) => {
+              updateTurn(localId, (t) => ({
+                ...t,
+                answer: ans,
+                queryId: ans.query_id ?? t.queryId,
+              })),
+            onDone: ({ session_id, query_id }) => {
               clearPendingNewSession(targetSessionId);
-              updateTurn(localId, (t) => ({ ...t, isStreaming: false }));
+              updateTurn(localId, (t) => ({
+                ...t,
+                isStreaming: false,
+                queryId: query_id ?? t.queryId,
+              }));
+              if (query_id) {
+                setActiveChildByParent((prev) => ({
+                  ...prev,
+                  [parentKey]: query_id,
+                }));
+              }
               if (session_id) {
                 setSessionId(session_id);
               }
@@ -174,7 +235,12 @@ export function MultiTurnThreadView({
           },
           {
             sessionId: targetSessionId,
+            parentQueryId: resolvedParentId,
+            isRootBranch: branchOptions?.isRootBranch,
             mode: targetMode,
+            docCodes: targetDocCodes,
+            jurisdictionCodes: [getStoredJurisdiction()],
+            responseLanguage: getStoredResponseLanguage(),
             signal: controller.signal,
           }
         );
@@ -195,9 +261,46 @@ export function MultiTurnThreadView({
   useEffect(() => {
     if (autoStartQuery && initialSessionId && !autoStartedRef.current) {
       autoStartedRef.current = true;
-      runStreamTurn(autoStartQuery, initialSessionId, autoStartMode);
+      runStreamTurn(autoStartQuery, initialSessionId, autoStartMode, autoStartDocCodes);
     }
-  }, [autoStartQuery, autoStartMode, initialSessionId, runStreamTurn]);
+  }, [autoStartQuery, autoStartMode, autoStartDocCodes, initialSessionId, runStreamTurn]);
+
+  // Prefill prompt & attached law pills when arriving from Library "Ask ELI"
+  // or from an external deep-link URL (?q=... / ?prompt=... & optional ?law=...)
+  useEffect(() => {
+    if (initialSessionId || autoStartQuery) return;
+    const draft = consumePendingResearchDraft();
+    if (draft) {
+      if (draft.query) setInputQuery(draft.query);
+      if (draft.attachedDocs?.length) setAttachedDocs(draft.attachedDocs);
+      return;
+    }
+
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const urlPrompt = (params.get("q") || params.get("prompt") || "").trim();
+    if (urlPrompt) {
+      setInputQuery(urlPrompt.slice(0, 2000));
+    }
+
+    const rawLaws = params.get("law") || params.get("laws") || "";
+    const lawCodes = rawLaws
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (lawCodes.length > 0) {
+      const codeSet = new Set(lawCodes);
+      loadCorpusDocsOnce()
+        .then((allDocs) => {
+          const matched = allDocs.filter((d) => codeSet.has(d.doc_code));
+          if (matched.length > 0) setAttachedDocs(matched);
+        })
+        .catch(() => {});
+    }
+    if (urlPrompt || lawCodes.length > 0) {
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+  }, [initialSessionId, autoStartQuery]);
 
   const handleSend = (rawQuery: string) => {
     const trimmed = rawQuery.trim();
@@ -211,13 +314,18 @@ export function MultiTurnThreadView({
       return;
     }
 
+    const docCodes =
+      attachedDocs.length > 0
+        ? attachedDocs.map((d) => d.doc_code)
+        : undefined;
+
     // On /research (no session yet): hand off cleanly via real Next.js App Router navigation!
     if (!sessionId) {
       const newSid = generateClientUuid();
       if (!authenticated) {
         recordGuestTurn(newSid);
       }
-      setPendingNewSession(newSid, { query: trimmed, mode });
+      setPendingNewSession(newSid, { query: trimmed, mode, docCodes });
       router.push(`/research/${newSid}`);
       return;
     }
@@ -225,7 +333,13 @@ export function MultiTurnThreadView({
     if (!authenticated) {
       recordGuestTurn(sessionId);
     }
-    runStreamTurn(trimmed, sessionId, mode);
+    const lastActiveNode = activeBranch[activeBranch.length - 1]?.node;
+    const parentQueryId =
+      lastActiveNode?.queryId ?? lastActiveNode?.answer?.query_id ?? null;
+    runStreamTurn(trimmed, sessionId, mode, docCodes, {
+      parentQueryId,
+      isRootBranch: parentQueryId == null,
+    });
   };
 
   const handleStop = () => {
@@ -254,33 +368,57 @@ export function MultiTurnThreadView({
     }
   };
 
-  const handleUndoTurn = async (turnIdx: number) => {
-    abortRef.current?.abort();
-    const target = turns[turnIdx];
-    if (!target) return;
-    setSelectedEvidence(null);
-    setTurns((prev) => prev.slice(0, turnIdx));
-    setInputQuery(target.query);
-
-    if (sessionId) {
-      try {
-        await undoSessionTurns(sessionId, {
-          from_query_id: target.answer?.query_id ?? undefined,
-          from_turn_index: turnIdx + 1,
-        });
-        window.dispatchEvent(new Event("eli-history-updated"));
-      } catch {
-        // UI already reverted cleanly
-      }
+  const handleRetryTurn = (target: ThreadTurn) => {
+    if (!authenticated && guestTurnsUsed >= guestFreeTurns) {
+      openLoginModal(
+        `You've used your ${guestFreeTurns} free guest questions. Continue with Telegram to keep researching.`
+      );
+      return;
     }
+    const retryDocCodes =
+      target.attachedDocCodes?.length
+        ? target.attachedDocCodes
+        : target.answer?.attached_doc_codes;
+    const parentQueryId = target.parentQueryId ?? null;
+    const targetSid = sessionId ?? generateClientUuid();
+    if (!authenticated) recordGuestTurn(targetSid);
+    setSelectedEvidence(null);
+    runStreamTurn(target.query, targetSid, mode, retryDocCodes, {
+      parentQueryId,
+      isRootBranch: parentQueryId == null,
+    });
   };
 
-  const handleRetryTurn = (turnIdx: number) => {
-    const target = turns[turnIdx];
-    if (!target) return;
-    const retryQuery = target.query;
-    setTurns((prev) => prev.slice(0, turnIdx));
-    runStreamTurn(retryQuery, sessionId ?? generateClientUuid(), mode);
+  const handleEditTurn = (
+    target: ThreadTurn,
+    newQuery: string,
+    newDocCodes: string[]
+  ) => {
+    if (!authenticated && guestTurnsUsed >= guestFreeTurns) {
+      openLoginModal(
+        `You've used your ${guestFreeTurns} free guest questions. Continue with Telegram to keep researching.`
+      );
+      return;
+    }
+    const parentQueryId = target.parentQueryId ?? null;
+    const targetSid = sessionId ?? generateClientUuid();
+    if (!authenticated) recordGuestTurn(targetSid);
+    setSelectedEvidence(null);
+    runStreamTurn(
+      newQuery,
+      targetSid,
+      mode,
+      newDocCodes.length > 0 ? newDocCodes : undefined,
+      {
+        parentQueryId,
+        isRootBranch: parentQueryId == null,
+      }
+    );
+  };
+
+  const handleSelectVersion = (parentKey: string, targetId: string) => {
+    setSelectedEvidence(null);
+    setActiveChildByParent((prev) => ({ ...prev, [parentKey]: targetId }));
   };
 
   const handleNewResearch = () => {
@@ -307,6 +445,8 @@ export function MultiTurnThreadView({
             onSelectQuery={(q) => handleSend(q)}
             mode={mode}
             onModeChange={setMode}
+            attachedDocs={attachedDocs}
+            onAttachedDocsChange={setAttachedDocs}
             resolvedTheme={resolvedTheme}
           />
         </div>
@@ -317,8 +457,8 @@ export function MultiTurnThreadView({
   return (
     <>
       <div
-        className={`relative flex flex-col h-full overflow-hidden transition-all duration-200 ${
-          selectedEvidence ? "w-full lg:w-1/2" : "w-full"
+        className={`relative flex-col h-full overflow-hidden transition-all duration-200 ${
+          selectedEvidence ? "hidden lg:flex lg:w-1/2" : "flex w-full"
         } ${isLight ? "bg-white" : "bg-[#101214]"}`}
       >
         {turns.length >= 2 && sessionId && (
@@ -350,65 +490,101 @@ export function MultiTurnThreadView({
           </div>
         )}
 
-        <div className="flex-1 overflow-y-auto no-scrollbar px-4 sm:px-6 lg:px-8 py-2">
+        <div
+          ref={scrollContainerRef}
+          onScroll={handleThreadScroll}
+          className="flex-1 overflow-y-auto no-scrollbar px-3.5 sm:px-6 lg:px-8 py-2"
+        >
           <div className="space-y-8 pb-24">
-            {turns.map((turn, idx) => (
-              <div
-                key={turn.localId}
-                className={
-                  idx > 0
-                    ? `pt-6 border-t ${
-                        isLight ? "border-[#eaecf0]" : "border-[#1f2227]"
-                      }`
-                    : ""
-                }
-              >
-                {turn.plan && turn.plan.sub_questions.length > 1 && (
-                  <div
-                    className={`max-w-[760px] mx-auto mb-3 rounded-xl border px-4 py-2.5 text-xs ${
-                      isLight
-                        ? "bg-teal-50/50 border-teal-200 text-teal-900"
-                        : "bg-teal-950/30 border-teal-900 text-teal-200"
-                    }`}
-                  >
-                    <p className="font-semibold uppercase tracking-wider text-[11px] mb-1">
-                      Deep Research Plan ({turn.plan.sub_questions.length} Sub-Issues)
-                    </p>
-                    <ul className="list-disc pl-4 space-y-0.5">
-                      {turn.plan.sub_questions.map((sq, i) => (
-                        <li key={i}>{sq}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
+            {activeBranch.map((branchItem, idx) => {
+              const turn = branchItem.node;
+              return (
+                <div
+                  key={turn.localId}
+                  className={
+                    idx > 0
+                      ? `pt-6 border-t ${
+                          isLight ? "border-[#eaecf0]" : "border-[#1f2227]"
+                        }`
+                      : ""
+                  }
+                >
+                  {turn.plan && turn.plan.sub_questions.length > 1 && (
+                    <div
+                      className={`max-w-[760px] mx-auto mb-3 rounded-xl border px-4 py-2.5 text-xs ${
+                        isLight
+                          ? "bg-teal-50/50 border-teal-200 text-teal-900"
+                          : "bg-teal-950/30 border-teal-900 text-teal-200"
+                      }`}
+                    >
+                      <p className="font-semibold uppercase tracking-wider text-[11px] mb-1">
+                        Deep Research Plan ({turn.plan.sub_questions.length} Sub-Issues)
+                      </p>
+                      <ul className="list-disc pl-4 space-y-0.5">
+                        {turn.plan.sub_questions.map((sq, i) => (
+                          <li key={i}>{sq}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
 
-                <LiveResearchView
-                  query={turn.query}
-                  isStreaming={turn.isStreaming}
-                  statusStep={turn.statusStep}
-                  streamedAuthorities={turn.authorities}
-                  retrievalMs={turn.retrievalMs}
-                  answer={turn.answer}
-                  error={turn.error}
-                  onNewResearch={handleNewResearch}
-                  onSelectEvidence={setSelectedEvidence}
-                  onUndo={() => handleUndoTurn(idx)}
-                  onRetry={() => handleRetryTurn(idx)}
-                  resolvedTheme={resolvedTheme}
-                />
-              </div>
-            ))}
+                  <LiveResearchView
+                    query={turn.query}
+                    attachedDocCodes={
+                      turn.attachedDocCodes ?? turn.answer?.attached_doc_codes
+                    }
+                    isStreaming={turn.isStreaming}
+                    statusStep={turn.statusStep}
+                    streamedAuthorities={turn.authorities}
+                    retrievalMs={turn.retrievalMs}
+                    answer={turn.answer}
+                    error={turn.error}
+                    onNewResearch={handleNewResearch}
+                    onSelectEvidence={setSelectedEvidence}
+                    versionInfo={{
+                      siblingIndex: branchItem.siblingIndex,
+                      siblingCount: branchItem.siblingCount,
+                      prevSiblingId: branchItem.prevSiblingId,
+                      nextSiblingId: branchItem.nextSiblingId,
+                      onSelectVersion: (targetId) =>
+                        handleSelectVersion(branchItem.parentKey, targetId),
+                    }}
+                    onRetry={() => handleRetryTurn(turn)}
+                    onEditSubmit={(newQuery, newDocCodes) =>
+                      handleEditTurn(turn, newQuery, newDocCodes)
+                    }
+                    resolvedTheme={resolvedTheme}
+                  />
+                </div>
+              );
+            })}
             <div ref={bottomRef} />
           </div>
         </div>
 
         <div
-          className={`shrink-0 px-4 pb-3 pt-2 bg-gradient-to-t ${
+          className={`relative shrink-0 px-3 sm:px-4 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-2 bg-gradient-to-t ${
             isLight
               ? "from-white via-white/95 to-transparent"
               : "from-[#101214] via-[#101214]/95 to-transparent"
           }`}
         >
+          {showScrollDown && (
+            <button
+              type="button"
+              onClick={() =>
+                bottomRef.current?.scrollIntoView({ behavior: "smooth" })
+              }
+              aria-label="Scroll to bottom"
+              className={`absolute -top-11 left-1/2 -translate-x-1/2 size-9 rounded-full border shadow-md flex items-center justify-center cursor-pointer transition-all ${
+                isLight
+                  ? "bg-white border-[#e2e8f0] text-[#374151] hover:bg-[#f8fafc]"
+                  : "bg-[#1f2228] border-[#30363d] text-[#e6edf3] hover:bg-[#282c34]"
+              }`}
+            >
+              <ArrowDown className="size-4" />
+            </button>
+          )}
           <ResearchInputBox
             value={inputQuery}
             onChange={setInputQuery}
@@ -417,7 +593,9 @@ export function MultiTurnThreadView({
             isStreaming={isAnyStreaming}
             mode={mode}
             onModeChange={setMode}
-            placeholder="Ask a follow-up question in this thread..."
+            attachedDocs={attachedDocs}
+            onAttachedDocsChange={setAttachedDocs}
+            placeholder="Ask a follow-up question or type @ to attach a law..."
             resolvedTheme={resolvedTheme}
           />
         </div>

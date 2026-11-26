@@ -7,12 +7,12 @@ import {
   ChevronLeft,
   ChevronRight,
   Crosshair,
-  Loader2,
   Maximize2,
   Minus,
   Plus,
   AlertTriangle,
 } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   buildProbes,
   findHighlightRanges,
@@ -42,6 +42,10 @@ export interface PdfCanvasViewerProps {
 }
 
 const ZOOM_STEPS = [0.6, 0.75, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2];
+/** Number of pages to keep mounted above and below `currentPage` (max 5 canvases in DOM). */
+const PAGE_RENDER_WINDOW = 2;
+/** Max pages to scan for text highlights (sliced citation PDFs are <= 25 pages). */
+const MAX_HIGHLIGHT_SCAN_PAGES = 25;
 
 export default function PdfCanvasViewer({
   url,
@@ -51,12 +55,13 @@ export default function PdfCanvasViewer({
 }: PdfCanvasViewerProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const pageRefs = useRef<Map<number, HTMLDivElement>>(new Map());
+  const scrollRafRef = useRef<number | null>(null);
+
   const [containerWidth, setContainerWidth] = useState(0);
-  const [pdfBytes, setPdfBytes] = useState<Uint8Array | null>(null);
-  const [loadingBytes, setLoadingBytes] = useState(true);
   const [numPages, setNumPages] = useState(0);
   const [pdf, setPdf] = useState<LoadedPdf | null>(null);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [pageAspectRatio, setPageAspectRatio] = useState(1.414);
+  const [currentPage, setCurrentPage] = useState(Math.max(1, initialPage));
   const [zoom, setZoom] = useState(1);
   const [highlights, setHighlights] = useState<Map<number, PageHighlights>>(
     () => new Map()
@@ -71,49 +76,33 @@ export default function PdfCanvasViewer({
     [highlightTexts.join("\u0000")]
   );
 
-  // Fetch the trimmed PDF bytes directly via fetch() (avoids pdf.js Range/CORS quirks).
+  // Reset viewer state cleanly when the target PDF URL changes.
   useEffect(() => {
-    const controller = new AbortController();
-    setLoadingBytes(true);
-    setPdfBytes(null);
     setNumPages(0);
     setPdf(null);
     setHighlights(new Map());
     setHitPage(null);
     setError(null);
-    setCurrentPage(1);
+    setCurrentPage(Math.max(1, initialPage));
     didAutoScroll.current = false;
     pageRefs.current.clear();
+  }, [url, initialPage]);
 
-    fetch(url, { signal: controller.signal })
-      .then(async (res) => {
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status} while loading PDF`);
-        }
-        const buf = await res.arrayBuffer();
-        if (controller.signal.aborted) return;
-        setPdfBytes(new Uint8Array(buf));
-        setLoadingBytes(false);
-      })
-      .catch((err: unknown) => {
-        if (controller.signal.aborted) return;
-        setError(err instanceof Error ? err.message : String(err));
-        setLoadingBytes(false);
-      });
-
-    return () => {
-      controller.abort();
+  // Let PDF.js stream pages via HTTP Range requests (same-origin `/api/v1` proxy)
+  // so 20-30 MB books render Page 1 immediately without buffering the whole file.
+  const fileObj = useMemo(() => {
+    const resolvedUrl =
+      typeof window !== "undefined" && url.startsWith("/")
+        ? `${window.location.origin}${url}`
+        : url;
+    return {
+      url: resolvedUrl,
+      withCredentials: true,
     };
   }, [url]);
 
-  // Memoize the `file` object with a fresh Uint8Array copy so pdf.js worker transfer never detaches state.
-  const fileObj = useMemo(() => {
-    if (!pdfBytes) return null;
-    return { data: pdfBytes.slice() };
-  }, [pdfBytes]);
-
   // Local PDF.js decoders (JBIG2, OpenJPEG, QCMS color profiles, CJK/CID cmaps, standard fonts)
-  // Required by pdfjs-dist v6 so scanned Negarit Gazeta / Civil Code pages never render blank.
+  // + disableAutoFetch so only visible page chunks are downloaded on demand.
   const pdfOptions = useMemo(() => {
     const origin = typeof window !== "undefined" ? window.location.origin : "";
     return {
@@ -122,6 +111,8 @@ export default function PdfCanvasViewer({
       standardFontDataUrl: `${origin}/pdfjs/standard_fonts/`,
       wasmUrl: `${origin}/pdfjs/wasm/`,
       iccUrl: `${origin}/pdfjs/iccs/`,
+      disableAutoFetch: true,
+      disableStream: false,
     };
   }, []);
 
@@ -137,19 +128,33 @@ export default function PdfCanvasViewer({
     return () => ro.disconnect();
   }, []);
 
-  const onDocLoad = useCallback((doc: LoadedPdf) => {
-    setNumPages(doc.numPages);
-    setPdf(doc);
-  }, []);
+  const onDocLoad = useCallback(
+    (doc: LoadedPdf) => {
+      setNumPages(doc.numPages);
+      setPdf(doc);
+      // Sample page 1 aspect ratio so virtualized placeholders match real page height
+      doc
+        .getPage(1)
+        .then((p) => {
+          const vp = p.getViewport({ scale: 1 });
+          if (vp.width > 0 && vp.height > 0) {
+            setPageAspectRatio(vp.height / vp.width);
+          }
+        })
+        .catch(() => {});
+    },
+    []
+  );
 
-  // Compute highlight ranges asynchronously in the background (never blocks page rendering).
+  // Compute highlight ranges asynchronously in the background (capped for small sliced PDFs).
   useEffect(() => {
     if (!pdf || probes.length === 0) return;
     let cancelled = false;
+    const scanLimit = Math.min(pdf.numPages, MAX_HIGHLIGHT_SCAN_PAGES);
     (async () => {
       const map = new Map<number, PageHighlights>();
       let firstHit: number | null = null;
-      for (let n = 1; n <= pdf.numPages; n++) {
+      for (let n = 1; n <= scanLimit; n++) {
         if (cancelled) return;
         try {
           const page = await pdf.getPage(n);
@@ -172,20 +177,35 @@ export default function PdfCanvasViewer({
     };
   }, [pdf, probes]);
 
-  const scrollToPage = useCallback((n: number, smooth = true) => {
-    const el = pageRefs.current.get(n);
-    const sc = scrollRef.current;
-    if (!el || !sc) return;
-    sc.scrollTo({ top: el.offsetTop - 12, behavior: smooth ? "smooth" : "auto" });
-  }, []);
+  const scrollToPage = useCallback(
+    (n: number, smooth = true) => {
+      const clamped = Math.min(Math.max(1, n), numPages || 1);
+      setCurrentPage(clamped);
+      const el = pageRefs.current.get(clamped);
+      const sc = scrollRef.current;
+      if (!el || !sc) return;
+      sc.scrollTo({
+        top: el.offsetTop - 12,
+        behavior: smooth ? "smooth" : "auto",
+      });
+    },
+    [numPages]
+  );
 
   const scrollToHighlight = useCallback(() => {
-    const mark = scrollRef.current?.querySelector("mark.eli-hl") as HTMLElement | null;
+    const mark = scrollRef.current?.querySelector(
+      "mark.eli-hl"
+    ) as HTMLElement | null;
     const sc = scrollRef.current;
     if (mark && sc) {
       const top =
-        mark.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop;
-      sc.scrollTo({ top: Math.max(0, top - sc.clientHeight / 3), behavior: "smooth" });
+        mark.getBoundingClientRect().top -
+        sc.getBoundingClientRect().top +
+        sc.scrollTop;
+      sc.scrollTo({
+        top: Math.max(0, top - sc.clientHeight / 3),
+        behavior: "smooth",
+      });
       return true;
     }
     if (hitPage) scrollToPage(hitPage);
@@ -217,16 +237,28 @@ export default function PdfCanvasViewer({
     return () => clearTimeout(timer);
   }, [hitPage, highlights, scrollToHighlight]);
 
-  // Track current page while scrolling.
+  // rAF-throttled scroll listener to update `currentPage` and shift the mounted canvas window.
   const onScroll = useCallback(() => {
-    const sc = scrollRef.current;
-    if (!sc) return;
-    const mid = sc.scrollTop + sc.clientHeight / 3;
-    let cur = 1;
-    pageRefs.current.forEach((el, n) => {
-      if (el.offsetTop <= mid) cur = Math.max(cur, n);
+    if (scrollRafRef.current != null) return;
+    scrollRafRef.current = requestAnimationFrame(() => {
+      scrollRafRef.current = null;
+      const sc = scrollRef.current;
+      if (!sc) return;
+      const mid = sc.scrollTop + sc.clientHeight / 3;
+      let cur = 1;
+      pageRefs.current.forEach((el, n) => {
+        if (el.offsetTop <= mid) cur = Math.max(cur, n);
+      });
+      setCurrentPage((prev) => (prev === cur ? prev : cur));
     });
-    setCurrentPage(cur);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (scrollRafRef.current != null) {
+        cancelAnimationFrame(scrollRafRef.current);
+      }
+    };
   }, []);
 
   // Block save / print shortcuts while the viewer is focused.
@@ -249,7 +281,9 @@ export default function PdfCanvasViewer({
   };
 
   const pageWidth = Math.max(240, (containerWidth - 32) * zoom);
+  const estimatedPageHeight = Math.round(pageWidth * pageAspectRatio);
   const zoomIdx = ZOOM_STEPS.indexOf(zoom);
+  const resolvedTheme = isLight ? "light" : "dark";
   const btn = `size-7 inline-flex items-center justify-center rounded-md transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
     isLight
       ? "text-[#475569] hover:bg-[#e2e8f0] hover:text-[#111827]"
@@ -257,7 +291,11 @@ export default function PdfCanvasViewer({
   }`;
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 w-full" onKeyDown={onKeyDown} tabIndex={-1}>
+    <div
+      className="flex flex-col flex-1 min-h-0 w-full"
+      onKeyDown={onKeyDown}
+      tabIndex={-1}
+    >
       {/* Minimal ELI toolbar */}
       <div
         className={`flex items-center justify-between gap-2 px-3 py-1.5 border-b shrink-0 ${
@@ -321,8 +359,8 @@ export default function PdfCanvasViewer({
             <Minus className="size-3.5" />
           </button>
           <span
-            className={`text-[11.5px] font-mono tabular-nums w-10 text-center ${
-              isLight ? "text-[#64748b]" : "text-[#8b949e]"
+            className={`text-[12px] font-mono tabular-nums w-11 text-center ${
+              isLight ? "text-[#334155]" : "text-[#cbd5e1]"
             }`}
           >
             {Math.round(zoom * 100)}%
@@ -333,15 +371,18 @@ export default function PdfCanvasViewer({
             className={btn}
             aria-label="Zoom in"
             disabled={zoomIdx >= ZOOM_STEPS.length - 1}
-            onClick={() => setZoom(ZOOM_STEPS[Math.min(ZOOM_STEPS.length - 1, zoomIdx + 1)])}
+            onClick={() =>
+              setZoom(ZOOM_STEPS[Math.min(ZOOM_STEPS.length - 1, zoomIdx + 1)])
+            }
           >
             <Plus className="size-3.5" />
           </button>
           <button
-            id="pdf-fit-width"
+            id="pdf-zoom-reset"
             type="button"
             className={btn}
             aria-label="Fit width"
+            title="Fit width"
             onClick={() => setZoom(1)}
           >
             <Maximize2 className="size-3.5" />
@@ -349,7 +390,7 @@ export default function PdfCanvasViewer({
         </div>
       </div>
 
-      {/* Pages */}
+      {/* Windowed Virtualized Pages */}
       <div
         ref={scrollRef}
         onScroll={onScroll}
@@ -367,8 +408,6 @@ export default function PdfCanvasViewer({
             <span>Could not load the official PDF pages.</span>
             <span className="text-xs opacity-70">{error}</span>
           </div>
-        ) : loadingBytes || !fileObj ? (
-          <ViewerSkeleton isLight={isLight} />
         ) : (
           <Document
             file={fileObj}
@@ -377,51 +416,98 @@ export default function PdfCanvasViewer({
             onLoadSuccess={onDocLoad}
             onLoadError={(e) => setError(e?.message || String(e))}
             onSourceError={(e) => setError(e?.message || String(e))}
-            loading={<ViewerSkeleton isLight={isLight} />}
+            loading={<ViewerSkeleton isLight={isLight} width={pageWidth} />}
             error={<span />}
             className="flex flex-col items-center gap-4 py-4 px-4 w-max min-w-full"
           >
-            {Array.from({ length: numPages }, (_, i) => i + 1).map((n) => (
-              <div
-                key={n}
-                ref={(el) => {
-                  if (el) pageRefs.current.set(n, el);
-                  else pageRefs.current.delete(n);
-                }}
-                className={`relative rounded-sm shadow-[0_4px_24px_rgba(0,0,0,0.35)] bg-white transition-shadow ${
-                  hitPage === n
-                    ? "ring-2 ring-[#2dd4bf]/70 ring-offset-2 ring-offset-transparent"
-                    : !hitPage && n === initialPage
-                    ? "ring-2 ring-[#2dd4bf]/50"
-                    : ""
-                }`}
-              >
-                <Page
-                  pageNumber={n}
-                  width={pageWidth}
-                  suspense={false}
-                  renderAnnotationLayer={false}
-                  renderTextLayer
-                  customTextRenderer={makeRenderer(n)}
-                  onRenderTextLayerSuccess={() => onTextLayerRendered(n)}
-                  onLoadError={(e) => setError(`Page ${n}: ${e?.message || String(e)}`)}
-                  onRenderError={(e) => {
-                    if (e?.name !== "RenderingCancelledException") {
-                      setError(`Page ${n}: ${e?.message || String(e)}`);
-                    }
+            {Array.from({ length: numPages }, (_, i) => i + 1).map((n) => {
+              const shouldRender =
+                Math.abs(n - currentPage) <= PAGE_RENDER_WINDOW ||
+                (hitPage != null && n === hitPage);
+              return (
+                <div
+                  key={n}
+                  ref={(el) => {
+                    if (el) pageRefs.current.set(n, el);
+                    else pageRefs.current.delete(n);
                   }}
-                  loading={
-                    <div
-                      style={{ width: pageWidth, height: pageWidth * 1.414 }}
-                      className="bg-white animate-pulse"
+                  style={{
+                    width: pageWidth,
+                    minHeight: estimatedPageHeight,
+                  }}
+                  className={`relative rounded-sm shadow-[0_4px_24px_rgba(0,0,0,0.35)] bg-white transition-shadow ${
+                    hitPage === n
+                      ? "ring-2 ring-[#2dd4bf]/70 ring-offset-2 ring-offset-transparent"
+                      : !hitPage && n === initialPage && numPages <= 25
+                      ? "ring-2 ring-[#2dd4bf]/50"
+                      : ""
+                  }`}
+                >
+                  {shouldRender ? (
+                    <Page
+                      pageNumber={n}
+                      width={pageWidth}
+                      suspense={false}
+                      renderAnnotationLayer={false}
+                      renderTextLayer
+                      customTextRenderer={makeRenderer(n)}
+                      onRenderTextLayerSuccess={() => onTextLayerRendered(n)}
+                      onLoadError={(e) =>
+                        setError(`Page ${n}: ${e?.message || String(e)}`)
+                      }
+                      onRenderError={(e) => {
+                        if (e?.name !== "RenderingCancelledException") {
+                          setError(`Page ${n}: ${e?.message || String(e)}`);
+                        }
+                      }}
+                      loading={
+                        <div
+                          style={{
+                            width: pageWidth,
+                            height: estimatedPageHeight,
+                          }}
+                          className="p-8 space-y-3 bg-white"
+                        >
+                          <Skeleton
+                            resolvedTheme="light"
+                            className="h-5 w-2/3"
+                          />
+                          <Skeleton
+                            resolvedTheme="light"
+                            className="h-3.5 w-full"
+                          />
+                          <Skeleton
+                            resolvedTheme="light"
+                            className="h-3.5 w-11/12"
+                          />
+                          <Skeleton
+                            resolvedTheme="light"
+                            className="h-3.5 w-4/5"
+                          />
+                        </div>
+                      }
                     />
-                  }
-                />
-                <span className="absolute -left-0 -bottom-5 text-[10px] font-mono text-[#6b7280]">
-                  {n}
-                </span>
-              </div>
-            ))}
+                  ) : (
+                    <div
+                      style={{
+                        width: pageWidth,
+                        height: estimatedPageHeight,
+                      }}
+                      className={`flex items-center justify-center text-xs font-mono ${
+                        isLight
+                          ? "bg-white text-[#94a3b8]"
+                          : "bg-[#1b1e23] text-[#6e7681]"
+                      }`}
+                    >
+                      Page {n}
+                    </div>
+                  )}
+                  <span className="absolute left-0 -bottom-5 text-[10px] font-mono text-[#6b7280]">
+                    {n}
+                  </span>
+                </div>
+              );
+            })}
           </Document>
         )}
       </div>
@@ -429,13 +515,45 @@ export default function PdfCanvasViewer({
   );
 }
 
-function ViewerSkeleton({ isLight }: { isLight: boolean }) {
+function ViewerSkeleton({
+  isLight,
+  width,
+}: {
+  isLight: boolean;
+  width: number;
+}) {
+  const resolvedTheme = isLight ? "light" : "dark";
+  const skeletonWidth = Math.min(Math.max(width || 460, 320), 680);
   return (
-    <div className="flex flex-col items-center gap-3 py-16 w-full">
-      <Loader2 className="size-5 animate-spin text-[#0d9488]" />
-      <span className={`text-xs ${isLight ? "text-[#64748b]" : "text-[#8b949e]"}`}>
-        Loading official Negarit Gazetta pages…
-      </span>
+    <div
+      className="flex flex-col items-center py-6 px-4 w-full"
+      aria-busy="true"
+      aria-label="Loading official PDF"
+    >
+      <div
+        style={{ width: skeletonWidth, minHeight: Math.round(skeletonWidth * 1.25) }}
+        className={`rounded-sm border p-8 space-y-4 shadow-sm ${
+          isLight
+            ? "bg-white border-[#e2e8f0]"
+            : "bg-[#16181a] border-[#232528]"
+        }`}
+      >
+        <Skeleton resolvedTheme={resolvedTheme} className="h-6 w-2/3 mx-auto" />
+        <Skeleton resolvedTheme={resolvedTheme} className="h-4 w-1/2 mx-auto" />
+        <div className="pt-4 space-y-2.5">
+          <Skeleton resolvedTheme={resolvedTheme} className="h-3.5 w-full" />
+          <Skeleton resolvedTheme={resolvedTheme} className="h-3.5 w-11/12" />
+          <Skeleton resolvedTheme={resolvedTheme} className="h-3.5 w-full" />
+          <Skeleton resolvedTheme={resolvedTheme} className="h-3.5 w-4/5" />
+          <Skeleton resolvedTheme={resolvedTheme} className="h-3.5 w-10/12" />
+        </div>
+        <div className="pt-4 space-y-2.5">
+          <Skeleton resolvedTheme={resolvedTheme} className="h-3.5 w-full" />
+          <Skeleton resolvedTheme={resolvedTheme} className="h-3.5 w-5/6" />
+          <Skeleton resolvedTheme={resolvedTheme} className="h-3.5 w-full" />
+          <Skeleton resolvedTheme={resolvedTheme} className="h-3.5 w-3/4" />
+        </div>
+      </div>
     </div>
   );
 }

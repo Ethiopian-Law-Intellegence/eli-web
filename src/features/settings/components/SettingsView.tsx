@@ -15,9 +15,28 @@ import {
   Download,
   Send,
   Loader2,
+  Landmark,
+  MapPin,
+  Languages,
 } from "lucide-react";
 import { useEliTheme, ThemeMode } from "@/features/settings/hooks/useEliTheme";
+import { useDefaultJurisdiction } from "@/features/settings/hooks/useDefaultJurisdiction";
+import {
+  ETHIOPIAN_LANGUAGES,
+  useResponseLanguage,
+} from "@/features/settings/hooks/useResponseLanguage";
 import { useAuth } from "@/features/auth/context/AuthContext";
+import { ETHIOPIAN_REGIONS } from "@/features/gazettes/lib/libraryFormatters";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export type { ThemeMode };
 export type SettingsTab = "general" | "accounts" | "billings";
@@ -42,11 +61,11 @@ export function SettingsSubLayout({
       : "general";
 
   const navLinkClass = (isActive: boolean) =>
-    `w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[14px] transition-colors cursor-pointer ${
+    `w-full flex items-center justify-center md:justify-start gap-2 md:gap-3 px-2.5 md:px-3.5 py-2 md:py-2.5 rounded-lg md:rounded-xl text-[13.5px] md:text-[14px] transition-colors cursor-pointer ${
       isActive
         ? isLight
-          ? "bg-[#e6f0fa] text-[#1565c0] font-medium"
-          : "bg-[#0c2135] text-[#38bdf8] font-medium"
+          ? "bg-white md:bg-[#e6f0fa] text-[#111827] md:text-[#1565c0] font-medium shadow-xs md:shadow-none"
+          : "bg-[#1e2228] md:bg-[#0c2135] text-white md:text-[#38bdf8] font-medium shadow-xs md:shadow-none"
         : isLight
         ? "text-[#4b5563] hover:text-[#111827] hover:bg-[#f3f4f6] font-normal"
         : "text-[#9ca3af] hover:text-white hover:bg-[#16181a] font-normal"
@@ -58,35 +77,64 @@ export function SettingsSubLayout({
         isLight ? "bg-white" : "bg-[#101214]"
       }`}
     >
-      <div className="w-full max-w-[860px] pt-2 pb-6 pl-4 sm:pl-8 lg:pl-10 pr-4">
+      <div className="w-full max-w-[860px] pt-3 md:pt-2 pb-10 px-4 sm:px-8 lg:pl-10">
         {/* Top Heading */}
-        <div>
-          <h1
-            className={`text-[26px] font-semibold tracking-tight ${
-              isLight ? "text-[#111827]" : "text-white"
-            }`}
-          >
-            Settings
-          </h1>
-          <p
-            className={`mt-1 text-[14px] ${
-              isLight ? "text-[#6b7280]" : "text-[#8b949e]"
-            }`}
-          >
-            Manage your account, billing, and preferences
-          </p>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h1
+              className={`text-[22px] sm:text-[26px] font-semibold tracking-tight ${
+                isLight ? "text-[#111827]" : "text-white"
+              }`}
+            >
+              Settings
+            </h1>
+            <p
+              className={`mt-0.5 sm:mt-1 text-[13.5px] sm:text-[14px] ${
+                isLight ? "text-[#6b7280]" : "text-[#8b949e]"
+              }`}
+            >
+              Manage your account, billing, and preferences
+            </p>
+          </div>
+
+          {/* Mobile Sign out / Sign in compact action */}
+          <div className="md:hidden shrink-0 pt-0.5">
+            {authenticated ? (
+              <button
+                type="button"
+                onClick={logout}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium text-[#ef4444] hover:bg-[#ef4444]/10 transition-colors cursor-pointer"
+              >
+                <LogOut className="size-3.5" />
+                <span>Sign out</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => openLoginModal()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium text-[#229ED9] hover:bg-[#229ED9]/10 transition-colors cursor-pointer"
+              >
+                <Send className="size-3.5" />
+                <span>Sign in</span>
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Main Two-Column Settings Layout */}
-        <div className="mt-6 flex flex-col md:flex-row gap-8 items-start">
-          {/* Persistent Sticky Left Settings Sub-Navigation */}
-          <nav className="w-full md:w-[196px] shrink-0 space-y-1 md:sticky md:top-2 self-start">
+        <div className="mt-5 md:mt-6 flex flex-col md:flex-row gap-5 md:gap-8 items-start">
+          {/* Mobile Segmented Tab Bar / Desktop Sticky Left Sub-Navigation */}
+          <nav
+            className={`w-full md:w-[196px] shrink-0 md:sticky md:top-2 self-start grid grid-cols-3 gap-1 p-1 rounded-xl md:p-0 md:rounded-none md:bg-transparent md:flex md:flex-col md:space-y-1 md:gap-0 ${
+              isLight ? "bg-[#f3f4f6]" : "bg-[#15171a]"
+            }`}
+          >
             {/* General -> /settings/general */}
             <Link
               href="/settings/general"
               className={navLinkClass(activeSection === "general")}
             >
-              <Settings className="size-[17px] shrink-0" />
+              <Settings className="size-[16px] md:size-[17px] shrink-0" />
               <span>General</span>
             </Link>
 
@@ -95,7 +143,7 @@ export function SettingsSubLayout({
               href="/settings/accounts"
               className={navLinkClass(activeSection === "accounts")}
             >
-              <User className="size-[17px] shrink-0" />
+              <User className="size-[16px] md:size-[17px] shrink-0" />
               <span>Account</span>
             </Link>
 
@@ -104,23 +152,22 @@ export function SettingsSubLayout({
               href="/settings/billings"
               className={navLinkClass(activeSection === "billings")}
             >
-              <Info className="size-[17px] shrink-0" />
+              <Info className="size-[16px] md:size-[17px] shrink-0" />
               <span>Billing</span>
             </Link>
 
-            {/* Divider */}
+            {/* Desktop-only Divider + Sign out / Sign in */}
             <div
-              className={`my-2.5 border-t ${
+              className={`hidden md:block my-2.5 border-t ${
                 isLight ? "border-[#eaecf0]" : "border-[#1f2227]"
               }`}
             />
 
-            {/* Sign out / Sign in */}
             {authenticated ? (
               <button
                 type="button"
                 onClick={logout}
-                className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[14px] font-normal text-[#ef4444] hover:bg-[#ef4444]/10 transition-colors cursor-pointer"
+                className="hidden md:flex w-full items-center gap-3 px-3.5 py-2.5 rounded-xl text-[14px] font-normal text-[#ef4444] hover:bg-[#ef4444]/10 transition-colors cursor-pointer"
               >
                 <LogOut className="size-[17px] shrink-0" />
                 <span>Sign out</span>
@@ -129,7 +176,7 @@ export function SettingsSubLayout({
               <button
                 type="button"
                 onClick={() => openLoginModal()}
-                className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[14px] font-medium text-[#229ED9] hover:bg-[#229ED9]/10 transition-colors cursor-pointer"
+                className="hidden md:flex w-full items-center gap-3 px-3.5 py-2.5 rounded-xl text-[14px] font-medium text-[#229ED9] hover:bg-[#229ED9]/10 transition-colors cursor-pointer"
               >
                 <Send className="size-[17px] shrink-0" />
                 <span>Sign in</span>
@@ -156,8 +203,10 @@ export function SettingsTabContent({
   activeSection: SettingsTab;
 }) {
   const { theme, isLight, handleThemeChange } = useEliTheme();
+  const { defaultJurisdiction, setDefaultJurisdiction } =
+    useDefaultJurisdiction();
+  const { responseLanguage, setResponseLanguage } = useResponseLanguage();
   const { user, authenticated, loading, openLoginModal } = useAuth();
-  const [jurisdiction, setJurisdiction] = useState("All Ethiopia");
   const [savedToast, setSavedToast] = useState(false);
 
   // Account page form state synced from real authenticated user
@@ -230,28 +279,73 @@ export function SettingsTabContent({
             >
               Default jurisdiction
             </label>
-            <div className="relative">
-              <select
-                value={jurisdiction}
-                onChange={(e) => setJurisdiction(e.target.value)}
-                className={`w-full appearance-none rounded-xl border px-3.5 py-2.5 pr-10 text-[14px] focus:outline-none cursor-pointer ${
+            <Select
+              value={defaultJurisdiction}
+              onValueChange={setDefaultJurisdiction}
+            >
+              <SelectTrigger
+                className={`w-full h-11 rounded-xl text-[14px] ${
                   isLight
-                    ? "border-[#eaecf0] bg-white text-[#111827] focus:border-[#60a5fa]"
-                    : "border-[#272a2e] bg-[#101214] text-white focus:border-[#38bdf8]"
+                    ? "bg-white border-[#eaecf0] text-[#111827] hover:border-[#0d9488] focus:border-[#0d9488]"
+                    : "bg-[#101214] border-[#272a2e] text-white hover:border-[#2dd4bf] focus:border-[#2dd4bf]"
                 }`}
               >
-                <option value="All Ethiopia">All Ethiopia</option>
-                <option value="Federal Courts">
-                  Federal Supreme & High Courts
-                </option>
-                <option value="Addis Ababa">Addis Ababa City Courts</option>
-              </select>
-              <ChevronDown
-                className={`size-4 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none ${
-                  isLight ? "text-[#6b7280]" : "text-[#8b949e]"
-                }`}
-              />
-            </div>
+                <div className="flex items-center gap-2 min-w-0 truncate">
+                  {defaultJurisdiction === "FDRE" ? (
+                    <Landmark className="size-4 text-[#0d9488] shrink-0" />
+                  ) : (
+                    <MapPin className="size-4 text-[#0d9488] shrink-0" />
+                  )}
+                  <SelectValue placeholder="Select jurisdiction" />
+                </div>
+              </SelectTrigger>
+              <SelectContent
+                className={
+                  isLight
+                    ? "bg-white border-[#e2e8f0] text-[#111827]"
+                    : "bg-[#16181a] border-[#272a2e] text-white"
+                }
+              >
+                <SelectGroup>
+                  <SelectLabel>Federal</SelectLabel>
+                  <SelectItem
+                    value="FDRE"
+                    className={
+                      isLight
+                        ? "focus:bg-[#f0fdfa] focus:text-[#0f766e]"
+                        : "focus:bg-[#1f2937] focus:text-[#2dd4bf]"
+                    }
+                  >
+                    Federal
+                  </SelectItem>
+                </SelectGroup>
+                <SelectSeparator />
+                <SelectGroup>
+                  <SelectLabel>Regional</SelectLabel>
+                  {ETHIOPIAN_REGIONS.map((region) => (
+                    <SelectItem
+                      key={region.code}
+                      value={region.code}
+                      disabled
+                      className={
+                        isLight
+                          ? "focus:bg-[#f0fdfa] focus:text-[#0f766e]"
+                          : "focus:bg-[#1f2937] focus:text-[#2dd4bf]"
+                      }
+                    >
+                      {region.label} (Coming soon)
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+            <p
+              className={`mt-1.5 text-[12px] ${
+                isLight ? "text-[#6b7280]" : "text-[#8b949e]"
+              }`}
+            >
+              Applied automatically to Research, Attach Law, and Library.
+            </p>
           </div>
 
           {/* Select theme */}
@@ -297,27 +391,82 @@ export function SettingsTabContent({
           {/* Language */}
           <div className="mt-5">
             <label
-              className={`block text-[13.5px] font-medium mb-1.5 ${
+              className={`block text-[13.5px] font-medium mb-2 ${
                 isLight ? "text-[#374151]" : "text-[#d1d5db]"
               }`}
             >
-              Language
+              Response language
             </label>
-            <p className="text-[14px]">
-              <span
-                className={`font-medium ${
-                  isLight ? "text-[#111827]" : "text-white"
+            <Select
+              value={responseLanguage}
+              onValueChange={setResponseLanguage}
+            >
+              <SelectTrigger
+                className={`w-full h-11 rounded-xl text-[14px] ${
+                  isLight
+                    ? "bg-white border-[#eaecf0] text-[#111827] hover:border-[#0d9488] focus:border-[#0d9488]"
+                    : "bg-[#101214] border-[#272a2e] text-white hover:border-[#2dd4bf] focus:border-[#2dd4bf]"
                 }`}
               >
-                English
-              </span>{" "}
-              <span
-                className={`text-[12.5px] ${
-                  isLight ? "text-[#6b7280]" : "text-[#6e7681]"
-                }`}
+                <div className="flex items-center gap-2 min-w-0 truncate">
+                  <Languages className="size-4 text-[#0d9488] shrink-0" />
+                  <SelectValue placeholder="Select language" />
+                </div>
+              </SelectTrigger>
+              <SelectContent
+                className={
+                  isLight
+                    ? "bg-white border-[#e2e8f0] text-[#111827]"
+                    : "bg-[#16181a] border-[#272a2e] text-white"
+                }
               >
-                (more coming soon)
-              </span>
+                <SelectGroup>
+                  <SelectLabel>Available</SelectLabel>
+                  {ETHIOPIAN_LANGUAGES.filter((l) => l.available).map((lang) => (
+                    <SelectItem
+                      key={lang.code}
+                      value={lang.code}
+                      className={
+                        isLight
+                          ? "focus:bg-[#f0fdfa] focus:text-[#0f766e]"
+                          : "focus:bg-[#1f2937] focus:text-[#2dd4bf]"
+                      }
+                    >
+                      {lang.nativeLabel
+                        ? `${lang.label} (${lang.nativeLabel})`
+                        : lang.label}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+                <SelectSeparator />
+                <SelectGroup>
+                  <SelectLabel>Other Ethiopian Languages</SelectLabel>
+                  {ETHIOPIAN_LANGUAGES.filter((l) => !l.available).map((lang) => (
+                    <SelectItem
+                      key={lang.code}
+                      value={lang.code}
+                      disabled
+                      className={
+                        isLight
+                          ? "focus:bg-[#f0fdfa] focus:text-[#0f766e]"
+                          : "focus:bg-[#1f2937] focus:text-[#2dd4bf]"
+                      }
+                    >
+                      {lang.nativeLabel
+                        ? `${lang.label} / ${lang.nativeLabel} (Coming soon)`
+                        : `${lang.label} (Coming soon)`}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+            <p
+              className={`mt-1.5 text-[12px] ${
+                isLight ? "text-[#6b7280]" : "text-[#8b949e]"
+              }`}
+            >
+              Controls the language ELI uses when answering your research
+              questions.
             </p>
           </div>
         </div>
