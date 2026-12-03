@@ -578,6 +578,8 @@ export interface AuthenticatedUser {
   kyc_status: "UNVERIFIED" | "FAYDA_VERIFIED" | "BAR_VERIFIED" | string;
   fayda_verified_at: string | null;
   telegram_username: string | null;
+  preferred_language?: "auto" | "en" | "am";
+  default_jurisdiction?: string;
   providers: string[];
 }
 
@@ -608,6 +610,28 @@ export async function fetchAuthMe(): Promise<AuthMeResponse> {
     credentials: "include",
   });
   if (!res.ok) throw new Error(`Auth check failed (${res.status})`);
+  return res.json();
+}
+
+export async function updateUserPreferences(
+  prefs:
+    | "auto"
+    | "en"
+    | "am"
+    | {
+        preferred_language?: "auto" | "en" | "am";
+        default_jurisdiction?: string;
+      }
+): Promise<AuthMeResponse> {
+  const body =
+    typeof prefs === "string" ? { preferred_language: prefs } : prefs;
+  const res = await fetch(`${ELI_API_BASE}/auth/preferences`, {
+    method: "PATCH",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`Failed to update preferences (${res.status})`);
   return res.json();
 }
 

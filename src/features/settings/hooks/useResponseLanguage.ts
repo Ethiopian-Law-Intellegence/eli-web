@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { updateUserPreferences } from "@/lib/eli-api";
 
 export type ResponseLanguage = "auto" | "en" | "am";
 
@@ -40,6 +41,20 @@ export function getStoredResponseLanguage(): ResponseLanguage {
   return "auto";
 }
 
+export function syncResponseLanguageFromServer(code?: string | null): void {
+  if (typeof window === "undefined" || !code) return;
+  const norm = code.trim().toLowerCase() as ResponseLanguage;
+  if (!VALID_CODES.has(norm)) return;
+  try {
+    if (window.localStorage.getItem(STORAGE_KEY) !== norm) {
+      window.localStorage.setItem(STORAGE_KEY, norm);
+      window.dispatchEvent(new Event(CHANGE_EVENT));
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export function useResponseLanguage() {
   const [responseLanguage, setResponseLanguageState] =
     useState<ResponseLanguage>("auto");
@@ -68,6 +83,10 @@ export function useResponseLanguage() {
       }
       window.dispatchEvent(new Event(CHANGE_EVENT));
     }
+    // Persist to DB when signed in so Telegram & Web stay 100% synced
+    void updateUserPreferences(safe).catch(() => {
+      // Guest users stay on localStorage until sign-in
+    });
   }, []);
 
   return { responseLanguage, setResponseLanguage };

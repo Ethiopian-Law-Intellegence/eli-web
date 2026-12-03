@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ETHIOPIAN_REGIONS } from "@/features/gazettes/lib/libraryFormatters";
+import { updateUserPreferences } from "@/lib/eli-api";
 
 const STORAGE_KEY = "eli-default-jurisdiction";
 const CHANGE_EVENT = "eli-jurisdiction-changed";
@@ -16,6 +17,20 @@ export function getStoredJurisdiction(): string {
     // ignore storage errors
   }
   return "FDRE";
+}
+
+export function syncJurisdictionFromServer(code?: string | null): void {
+  if (typeof window === "undefined" || !code) return;
+  const normalized = code.trim().toUpperCase();
+  if (!VALID_CODES.has(normalized)) return;
+  try {
+    if (window.localStorage.getItem(STORAGE_KEY) !== normalized) {
+      window.localStorage.setItem(STORAGE_KEY, normalized);
+      window.dispatchEvent(new Event(CHANGE_EVENT));
+    }
+  } catch {
+    // ignore storage errors
+  }
 }
 
 export function useDefaultJurisdiction() {
@@ -46,6 +61,9 @@ export function useDefaultJurisdiction() {
       }
       window.dispatchEvent(new Event(CHANGE_EVENT));
     }
+    void updateUserPreferences({ default_jurisdiction: safeCode }).catch(() => {
+      // Guest users stay on localStorage until sign-in
+    });
   }, []);
 
   return { defaultJurisdiction, setDefaultJurisdiction };

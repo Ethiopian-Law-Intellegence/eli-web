@@ -21,9 +21,18 @@ import {
   initTelegramLogin,
   logoutAuth,
   pollTelegramLoginStatus,
+  updateUserPreferences,
   type AuthenticatedUser,
   type TelegramInitResponse,
 } from "@/lib/eli-api";
+import {
+  getStoredResponseLanguage,
+  syncResponseLanguageFromServer,
+} from "@/features/settings/hooks/useResponseLanguage";
+import {
+  getStoredJurisdiction,
+  syncJurisdictionFromServer,
+} from "@/features/settings/hooks/useDefaultJurisdiction";
 
 const GUEST_TURNS_KEY = "eli-guest-turns-v1";
 const GUEST_SESSIONS_KEY = "eli-guest-sessions-v1";
@@ -113,6 +122,21 @@ export function AuthProvider({
         window.localStorage.removeItem(GUEST_TURNS_KEY);
         window.localStorage.removeItem(GUEST_SESSIONS_KEY);
         setGuestTurnsUsed(0);
+        const serverLang = me.user?.preferred_language || "auto";
+        const localLang = getStoredResponseLanguage();
+        if (serverLang === "auto" && localLang !== "auto") {
+          void updateUserPreferences({ preferred_language: localLang }).catch(() => {});
+        } else if (serverLang) {
+          syncResponseLanguageFromServer(serverLang);
+        }
+
+        const serverJur = me.user?.default_jurisdiction || "FDRE";
+        const localJur = getStoredJurisdiction();
+        if (serverJur === "FDRE" && localJur !== "FDRE") {
+          void updateUserPreferences({ default_jurisdiction: localJur }).catch(() => {});
+        } else if (serverJur) {
+          syncJurisdictionFromServer(serverJur);
+        }
       }
     } catch {
       setUser(null);
