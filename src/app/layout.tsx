@@ -7,7 +7,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "ELI: Legal Intelligence for Ethiopia",
+  title: "Seber AI — Ethiopian Legal Intelligence",
   description:
     "Search the 2021 Commercial Code, Civil Code, and modern Ethiopian proclamations with verified Negarit Gazetta citations.",
 };

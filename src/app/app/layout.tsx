@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "ELI | Legal Intelligence",
+  title: "Seber AI | Legal Intelligence",
   description:
     "Bilingual statutory research console for Ethiopian advocates, corporate counsel, and judicial practitioners.",
 };

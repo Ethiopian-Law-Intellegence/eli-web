@@ -441,6 +441,7 @@ export async function fetchSavedResearchQuery(
   queryId: string
 ): Promise<SavedResearchDetail> {
   const res = await fetch(`${ELI_API_BASE}/research/queries/${queryId}`, {
+    credentials: "include",
     cache: "no-store",
   });
   if (!res.ok) throw new Error(`Query not found (${res.status})`);
@@ -730,4 +731,81 @@ export async function fetchPassageDetail(
   const data: PassageDetail = await res.json();
   passageDetailCache.set(passageId, data);
   return data;
+}
+
+export interface SharedResearchLinkItem {
+  token: string;
+  share_url: string;
+  session_id: string;
+  single_query_id: string | null;
+  title: string;
+  view_count: number;
+  created_at: string;
+  updated_at: string;
+  revoked_at: string | null;
+}
+
+export interface PublicSharedResearchDetail {
+  token: string;
+  title: string;
+  created_at: string;
+  view_count: number;
+  turns: SessionTurnDetail[];
+}
+
+export async function fetchSessionShare(
+  sessionId: string
+): Promise<SharedResearchLinkItem | null> {
+  const res = await fetch(`${ELI_API_BASE}/research/sessions/${sessionId}/share`, {
+    credentials: "include",
+  });
+  if (!res.ok) return null;
+  const data = await res.json();
+  return data ?? null;
+}
+
+export async function createResearchShare(
+  sessionId: string,
+  singleQueryId?: string | null
+): Promise<SharedResearchLinkItem> {
+  const res = await fetch(`${ELI_API_BASE}/research/sessions/${sessionId}/share`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ single_query_id: singleQueryId ?? null }),
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to create public share link (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function fetchMySharedLinks(): Promise<SharedResearchLinkItem[]> {
+  const res = await fetch(`${ELI_API_BASE}/research/shares`, {
+    credentials: "include",
+  });
+  if (!res.ok) return [];
+  return res.json();
+}
+
+export async function revokeSharedLink(token: string): Promise<boolean> {
+  const res = await fetch(`${ELI_API_BASE}/research/shares/${encodeURIComponent(token)}`, {
+    method: "DELETE",
+    credentials: "include",
+  });
+  return res.ok;
+}
+
+export async function fetchPublicSharedResearch(
+  token: string
+): Promise<PublicSharedResearchDetail | null> {
+  const res = await fetch(
+    `${ELI_API_BASE}/research/public/shares/${encodeURIComponent(token)}`,
+    { cache: "no-store" }
+  );
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    throw new Error(`Failed to load shared research (${res.status})`);
+  }
+  return res.json();
 }

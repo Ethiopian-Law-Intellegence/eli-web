@@ -1,8 +1,5 @@
-"use client";
-
-import React from "react";
-import { SettingsTabContent } from "@/features/settings/components/SettingsView";
+import { redirect } from "next/navigation";
 
 export default function SettingsBillingAliasPage() {
-  return <SettingsTabContent activeSection="billings" />;
+  redirect("/settings/general");
 }

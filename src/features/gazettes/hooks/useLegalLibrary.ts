@@ -28,6 +28,8 @@ export interface CategoryCounts {
   all: number;
   constitution: number;
   statutes: number;
+  regulations: number;
+  directives: number;
   cassation: number;
 }
 
@@ -294,16 +296,22 @@ export function useLegalLibrary() {
   const categoryCounts: CategoryCounts = useMemo(() => {
     let constitution = 0;
     let statutes = 0;
+    let regulations = 0;
+    let directives = 0;
     let cassation = 0;
     for (const d of jurisdictionScopedDocs) {
       if (d.hierarchy_level === 1) constitution += 1;
-      else if (d.hierarchy_level >= 2 && d.hierarchy_level <= 4) statutes += 1;
+      else if (d.hierarchy_level === 2) statutes += 1;
+      else if (d.hierarchy_level === 3) regulations += 1;
+      else if (d.hierarchy_level === 4) directives += 1;
       else if (d.hierarchy_level === 5) cassation += 1;
     }
     return {
       all: jurisdictionScopedDocs.length,
       constitution,
       statutes,
+      regulations,
+      directives,
       cassation,
     };
   }, [jurisdictionScopedDocs]);
@@ -311,14 +319,7 @@ export function useLegalLibrary() {
   const filteredDocs = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
     return jurisdictionScopedDocs.filter((doc) => {
-      if (levelFilter === 1 && doc.hierarchy_level !== 1) return false;
-      if (
-        levelFilter === 2 &&
-        !(doc.hierarchy_level >= 2 && doc.hierarchy_level <= 4)
-      ) {
-        return false;
-      }
-      if (levelFilter === 5 && doc.hierarchy_level !== 5) return false;
+      if (levelFilter !== "all" && doc.hierarchy_level !== levelFilter) return false;
       if (!q) return true;
       return (
         (doc.title_en || "").toLowerCase().includes(q) ||
@@ -395,6 +396,7 @@ export function useLegalLibrary() {
     isViewerOpen: Boolean(activeDocument || activePassage || loadingPassage),
 
     // Global status & actions
+    totalDocsCount: documents.length,
     loading,
     error,
     askEli,

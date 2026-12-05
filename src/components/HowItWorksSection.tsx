@@ -12,7 +12,7 @@ export const HowItWorksSection: React.FC = () => {
     },
     {
       step: "02",
-      title: "ELI scans the law",
+      title: "Seber AI scans the law",
       description:
         "Our engine retrieves the in-force Negarit Gazetta provisions, checks their current validity, and extracts the governing articles.",
     },
@@ -35,7 +35,7 @@ export const HowItWorksSection: React.FC = () => {
             From legal question to verified authority in 3 steps
           </h2>
           <p className="text-muted-foreground mt-3 text-pretty text-sm sm:text-base leading-relaxed">
-            ELI accelerates legal research without ever cutting you off from the primary source text.
+            Seber AI accelerates legal research without ever cutting you off from the primary source text.
           </p>
         </div>
 

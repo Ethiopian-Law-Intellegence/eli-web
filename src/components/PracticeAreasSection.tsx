@@ -52,7 +52,7 @@ export const PracticeAreasSection: React.FC = () => {
           Built for key areas of Ethiopian legal practice
         </h2>
         <p className="text-muted-foreground mt-3 text-pretty text-sm sm:text-base leading-relaxed">
-          From corporate advisory to courtroom litigation, ELI is grounded in the laws governing each field.
+          From corporate advisory to courtroom litigation, Seber AI is grounded in the laws governing each field.
         </p>
       </div>
 

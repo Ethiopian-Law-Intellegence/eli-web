@@ -64,12 +64,18 @@ export function LawCardGrid({
 
   const visibleDocs = documents.slice(0, visibleCount);
 
-  const filterOptions: ReadonlyArray<readonly [LevelFilter, string]> = [
-    ["all", `All (${categoryCounts.all})`],
-    [1, `Constitution (${categoryCounts.constitution})`],
-    [2, `Codes & Proclamations (${categoryCounts.statutes})`],
-    [5, `Cassation Decisions (${categoryCounts.cassation})`],
-  ];
+  const filterOptions: ReadonlyArray<readonly [LevelFilter, string]> = (
+    [
+      ["all", "All", categoryCounts.all],
+      [1, "Constitution", categoryCounts.constitution],
+      [2, "Codes & Proclamations", categoryCounts.statutes],
+      [3, "Regulations", categoryCounts.regulations],
+      [4, "Directives", categoryCounts.directives],
+      [5, "Cassation Decisions", categoryCounts.cassation],
+    ] as const
+  )
+    .filter(([val, , count]) => val === "all" || count > 0)
+    .map(([val, label]) => [val, label] as const);
 
   return (
     <>
@@ -245,7 +251,7 @@ function LawCard({ doc, isActive, onSelect, onAskEli, isLight }: LawCardProps) {
           className="inline-flex items-center gap-1 text-[12px] font-medium text-[#0d9488] hover:text-[#0f766e] shrink-0 cursor-pointer"
         >
           <Sparkles className="size-3.5" />
-          <span>Ask ELI</span>
+          <span>Ask Seber AI</span>
         </button>
       </div>
     </div>

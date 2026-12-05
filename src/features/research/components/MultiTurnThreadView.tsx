@@ -2,7 +2,9 @@
 
 import React, { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDown, Minimize2, Check, Loader2 } from "lucide-react";
+import { ArrowDown, Minimize2, Check, Share2 } from "lucide-react";
+import { SeberLoader } from "@/components/SeberLogo";
+import { ShareResearchModal } from "@/features/research/components/ShareResearchModal";
 import { ResearchEmptyState } from "@/features/research/components/ResearchEmptyState";
 import { ResearchInputBox } from "@/features/research/components/ResearchInputBox";
 import { loadCorpusDocsOnce } from "@/features/research/components/LawPickerCommand";
@@ -23,6 +25,7 @@ import {
   clearPendingNewSession,
   compactResearchSession,
   consumePendingResearchDraft,
+  fetchSessionShare,
   setPendingNewSession,
   streamResearchAnswer,
   undoSessionTurns,
@@ -32,6 +35,7 @@ import {
   type RetrievedPassage,
   type SavedResearchDetail,
   type SessionTurnDetail,
+  type SharedResearchLinkItem,
   type StreamPlanPayload,
   type StreamStatusPayload,
 } from "@/lib/eli-api";
@@ -100,6 +104,40 @@ export function MultiTurnThreadView({
   const [inputQuery, setInputQuery] = useState("");
   const [attachedDocs, setAttachedDocs] = useState<CorpusDocumentItem[]>([]);
   const [mode, setMode] = useState<ResearchMode>(autoStartMode);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [activeShare, setActiveShare] = useState<SharedResearchLinkItem | null>(
+    null
+  );
+
+  useEffect(() => {
+    if (!sessionId) {
+      setActiveShare(null);
+      return;
+    }
+    let cancelled = false;
+    fetchSessionShare(sessionId)
+      .then((item) => {
+        if (!cancelled) setActiveShare(item);
+      })
+      .catch(() => {
+        if (!cancelled) setActiveShare(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionId]);
+
+  const hasNewerTurns = useMemo(() => {
+    if (!activeShare) return false;
+    const sharedAt = new Date(activeShare.updated_at).getTime();
+    return turns.some((t) => {
+      const created =
+        t.answer && "created_at" in t.answer && t.answer.created_at
+          ? new Date(t.answer.created_at).getTime()
+          : 0;
+      return created > sharedAt + 1000;
+    });
+  }, [activeShare, turns]);
 
   const activeBranch = useMemo(
     () => buildActiveBranch(turns, activeChildByParent),
@@ -248,7 +286,7 @@ export function MultiTurnThreadView({
         if ((err as Error)?.name !== "AbortError") {
           updateTurn(localId, (t) => ({
             ...t,
-            error: (err as Error)?.message || "Unable to reach ELI API.",
+            error: (err as Error)?.message || "Unable to reach Seber AI API.",
             isStreaming: false,
           }));
         }
@@ -265,7 +303,7 @@ export function MultiTurnThreadView({
     }
   }, [autoStartQuery, autoStartMode, autoStartDocCodes, initialSessionId, runStreamTurn]);
 
-  // Prefill prompt & attached law pills when arriving from Library "Ask ELI"
+  // Prefill prompt & attached law pills when arriving from Library "Ask Seber AI"
   // or from an external deep-link URL (?q=... / ?prompt=... & optional ?law=...)
   useEffect(() => {
     if (initialSessionId || autoStartQuery) return;
@@ -461,7 +499,7 @@ export function MultiTurnThreadView({
           selectedEvidence ? "hidden lg:flex lg:w-1/2" : "flex w-full"
         } ${isLight ? "bg-white" : "bg-[#101214]"}`}
       >
-        {turns.length >= 2 && sessionId && (
+        {turns.length >= 1 && sessionId && (
           <div className="max-w-[760px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-1 flex items-center justify-end gap-2">
             {compactedNotice && (
               <span className="inline-flex items-center gap-1 text-[11.5px] text-[#0d9488]">
@@ -469,23 +507,51 @@ export function MultiTurnThreadView({
                 {compactedNotice}
               </span>
             )}
+            {turns.length >= 2 && (
+              <button
+                type="button"
+                onClick={handleCompact}
+                disabled={compacting || isAnyStreaming}
+                title="Compact older turns into a structured legal memory ledger"
+                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[12px] font-medium transition-colors cursor-pointer ${
+                  isLight
+                    ? "text-[#64748b] hover:bg-[#f3f4f6] hover:text-[#111827]"
+                    : "text-[#8b949e] hover:bg-[#1e2126] hover:text-white"
+                }`}
+              >
+                {compacting ? (
+                  <SeberLoader size={12} />
+                ) : (
+                  <Minimize2 className="size-3" />
+                )}
+                <span>Compact memory</span>
+              </button>
+            )}
             <button
               type="button"
-              onClick={handleCompact}
-              disabled={compacting || isAnyStreaming}
-              title="Compact older turns into a structured legal memory ledger"
-              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[12px] font-medium transition-colors cursor-pointer ${
-                isLight
-                  ? "text-[#64748b] hover:bg-[#f3f4f6] hover:text-[#111827]"
-                  : "text-[#8b949e] hover:bg-[#1e2126] hover:text-white"
+              onClick={() => setShareOpen(true)}
+              disabled={isAnyStreaming}
+              title={
+                activeShare
+                  ? "This research is shared by link — click to manage or stop sharing"
+                  : "Share this research by link"
+              }
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[12px] font-medium transition-colors cursor-pointer ${
+                activeShare
+                  ? isLight
+                    ? "border-emerald-200 bg-emerald-50/70 text-emerald-700 hover:bg-emerald-50"
+                    : "border-emerald-800/70 bg-emerald-950/40 text-emerald-300 hover:bg-emerald-950/70"
+                  : isLight
+                    ? "border-[#e2e8f0] text-[#334155] hover:bg-[#f8fafc] hover:text-[#111827]"
+                    : "border-[#26292e] text-[#cbd5e1] hover:bg-[#1e2126] hover:text-white"
               }`}
             >
-              {compacting ? (
-                <Loader2 className="size-3 animate-spin" />
+              {activeShare ? (
+                <span className="size-1.5 rounded-full bg-emerald-500" />
               ) : (
-                <Minimize2 className="size-3" />
+                <Share2 className="size-3" />
               )}
-              <span>Compact memory</span>
+              <span>{activeShare ? "Shared" : "Share"}</span>
             </button>
           </div>
         )}
@@ -606,6 +672,18 @@ export function MultiTurnThreadView({
           evidence={selectedEvidence}
           onClose={() => setSelectedEvidence(null)}
           resolvedTheme={resolvedTheme}
+        />
+      )}
+
+      {sessionId && (
+        <ShareResearchModal
+          open={shareOpen}
+          onClose={() => setShareOpen(false)}
+          sessionId={sessionId}
+          activeShare={activeShare}
+          hasNewerTurns={hasNewerTurns}
+          onShareChange={setActiveShare}
+          isLight={isLight}
         />
       )}
     </>

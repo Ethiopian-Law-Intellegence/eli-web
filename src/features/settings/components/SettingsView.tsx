@@ -6,19 +6,18 @@ import { usePathname } from "next/navigation";
 import {
   Settings,
   User,
-  Info,
   LogOut,
   ChevronDown,
   Check,
   ShieldCheck,
-  CreditCard,
-  Download,
+  Globe,
   Send,
-  Loader2,
   Landmark,
   MapPin,
   Languages,
 } from "lucide-react";
+import { SeberLoader } from "@/components/SeberLogo";
+import { SharedLinksManager } from "@/features/settings/components/SharedLinksManager";
 import { useEliTheme, ThemeMode } from "@/features/settings/hooks/useEliTheme";
 import { useDefaultJurisdiction } from "@/features/settings/hooks/useDefaultJurisdiction";
 import {
@@ -39,7 +38,7 @@ import {
 } from "@/components/ui/select";
 
 export type { ThemeMode };
-export type SettingsTab = "general" | "accounts" | "billings";
+export type SettingsTab = "general" | "accounts" | "shared";
 
 /**
  * Persistent Settings Sub-Layout (keeps Settings title + General/Account/Billing sub-sidebar mounted across tabs)
@@ -51,13 +50,77 @@ export function SettingsSubLayout({
 }) {
   const pathname = usePathname() || "/settings/general";
   const { isLight } = useEliTheme();
-  const { authenticated, logout, openLoginModal } = useAuth();
+  const { authenticated, loading: authLoading, logout, openLoginModal } = useAuth();
+
+  if (authLoading) {
+    return (
+      <div
+        className={`flex-1 flex items-center justify-center ${
+          isLight ? "bg-white" : "bg-[#101214]"
+        }`}
+      >
+        <SeberLoader
+          size={28}
+          layout="centered"
+          label="Loading..."
+          className={isLight ? "text-[#1C2429]" : "text-white"}
+        />
+      </div>
+    );
+  }
+
+  if (!authenticated) {
+    return (
+      <div
+        className={`flex-1 flex items-center justify-center px-4 ${
+          isLight ? "bg-white text-[#111827]" : "bg-[#101214] text-white"
+        }`}
+      >
+        <div
+          className={`w-full max-w-sm rounded-2xl border p-6 text-center ${
+            isLight
+              ? "bg-[#f9fafb] border-[#e5e7eb]"
+              : "bg-[#16181a] border-[#26292e]"
+          }`}
+        >
+          <h1 className="text-[18px] font-semibold">Sign in to view Settings</h1>
+          <p
+            className={`mt-1.5 text-[13.5px] leading-relaxed ${
+              isLight ? "text-[#6b7280]" : "text-[#9ca3af]"
+            }`}
+          >
+            Sign in with your Telegram account to manage preferences, shared links, and your Seber AI profile.
+          </p>
+          <div className="mt-5 flex flex-col gap-2.5">
+            <button
+              type="button"
+              onClick={() => openLoginModal()}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#229ED9] hover:bg-[#1e8cc2] text-white font-medium text-[14px] py-2.5 px-4 transition-colors cursor-pointer"
+            >
+              <Send className="size-4" />
+              <span>Sign in with Telegram</span>
+            </button>
+            <Link
+              href="/research"
+              className={`text-[13px] font-medium py-1.5 ${
+                isLight
+                  ? "text-[#6b7280] hover:text-[#111827]"
+                  : "text-[#9ca3af] hover:text-white"
+              }`}
+            >
+              Back to research
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const activeSection: SettingsTab =
     pathname.includes("/account")
       ? "accounts"
-      : pathname.includes("/billing")
-      ? "billings"
+      : pathname.includes("/shared")
+      ? "shared"
       : "general";
 
   const navLinkClass = (isActive: boolean) =>
@@ -93,7 +156,7 @@ export function SettingsSubLayout({
                 isLight ? "text-[#6b7280]" : "text-[#8b949e]"
               }`}
             >
-              Manage your account, billing, and preferences
+              Manage your account and preferences
             </p>
           </div>
 
@@ -147,13 +210,13 @@ export function SettingsSubLayout({
               <span>Account</span>
             </Link>
 
-            {/* Billing -> /settings/billings */}
+            {/* Shared links -> /settings/shared */}
             <Link
-              href="/settings/billings"
-              className={navLinkClass(activeSection === "billings")}
+              href="/settings/shared"
+              className={navLinkClass(activeSection === "shared")}
             >
-              <Info className="size-[16px] md:size-[17px] shrink-0" />
-              <span>Billing</span>
+              <Globe className="size-[16px] md:size-[17px] shrink-0" />
+              <span className="truncate">Shared links</span>
             </Link>
 
             {/* Desktop-only Divider + Sign out / Sign in */}
@@ -465,7 +528,7 @@ export function SettingsTabContent({
                 isLight ? "text-[#6b7280]" : "text-[#8b949e]"
               }`}
             >
-              Controls the language ELI uses when answering your research
+              Controls the language Seber AI uses when answering your research
               questions.
             </p>
           </div>
@@ -489,12 +552,20 @@ export function SettingsTabContent({
     );
   }
 
+  if (activeSection === "shared") {
+    return (
+      <div className="space-y-5">
+        <SharedLinksManager isLight={isLight} cardClass={cardClass} />
+      </div>
+    );
+  }
+
   if (activeSection === "accounts") {
     if (loading) {
       return (
         <div className={cardClass}>
-          <div className="flex items-center gap-2 py-6 text-sm text-[#64748b]">
-            <Loader2 className="size-4 animate-spin text-[#0d9488]" />
+          <div className="flex items-center gap-2.5 py-6 text-sm text-[#64748b]">
+            <SeberLoader size={16} className={isLight ? "text-[#1C2429]" : "text-white"} />
             <span>Loading account...</span>
           </div>
         </div>
@@ -548,7 +619,7 @@ export function SettingsTabContent({
               isLight ? "text-[#6b7280]" : "text-[#8b949e]"
             }`}
           >
-            Your authenticated ELI account details
+            Your authenticated Seber AI account details
           </p>
 
           <div className="mt-5 flex items-center gap-4">
@@ -564,15 +635,6 @@ export function SettingsTabContent({
                 >
                   {user.full_name}
                 </p>
-                <span
-                  className={`text-[11px] font-medium px-2 py-0.5 rounded-full border ${
-                    isLight
-                      ? "bg-teal-50 text-teal-800 border-teal-200"
-                      : "bg-teal-950/50 text-teal-300 border-teal-800"
-                  }`}
-                >
-                  {roleLabel(user.role)}
-                </span>
               </div>
               <p
                 className={`text-[13px] mt-0.5 ${
@@ -624,41 +686,6 @@ export function SettingsTabContent({
                 />
               </div>
             )}
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label
-                  className={`block text-[13.5px] font-medium mb-1.5 ${
-                    isLight ? "text-[#374151]" : "text-[#d1d5db]"
-                  }`}
-                >
-                  Designation
-                </label>
-                <input
-                  type="text"
-                  value={designation}
-                  onChange={(e) => setDesignation(e.target.value)}
-                  placeholder="e.g. Advocate & Legal Consultant"
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label
-                  className={`block text-[13.5px] font-medium mb-1.5 ${
-                    isLight ? "text-[#374151]" : "text-[#d1d5db]"
-                  }`}
-                >
-                  Bar license number
-                </label>
-                <input
-                  type="text"
-                  value={barNumber}
-                  onChange={(e) => setBarNumber(e.target.value)}
-                  placeholder="Optional"
-                  className={inputClass}
-                />
-              </div>
-            </div>
           </div>
 
           <div className="mt-6 flex justify-end">
@@ -775,208 +802,5 @@ export function SettingsTabContent({
     );
   }
 
-  return (
-    <>
-      <div className={cardClass}>
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h2
-              className={`text-[16px] font-semibold ${
-                isLight ? "text-[#111827]" : "text-white"
-              }`}
-            >
-              Credits balance
-            </h2>
-            <p
-              className={`mt-0.5 text-[13.5px] ${
-                isLight ? "text-[#6b7280]" : "text-[#8b949e]"
-              }`}
-            >
-              Available credits for legal research, drafting, and translations
-            </p>
-          </div>
-          <div
-            className={`flex items-center gap-2 rounded-full border px-3.5 py-1.5 ${
-              isLight
-                ? "border-[#eaecf0] bg-white"
-                : "border-[#272a2e] bg-[#1a1c1e]"
-            }`}
-          >
-            <svg
-              className="size-[16px] text-[#e5a038] shrink-0"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.1"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <circle cx="8" cy="15" r="4.5" />
-              <path d="M10.5 7.5a5 5 0 0 1 8.5 3.5c0 1.6-.7 3-1.8 4" />
-              <path d="M4.2 10A4.5 4.5 0 0 1 8 5.5" />
-              <polyline points="6.2 4.5 8.5 5.5 7.2 7.8" />
-              <path d="M18.8 16.5a4.5 4.5 0 0 1-5.3 2" />
-              <polyline points="15.2 20 13 18.4 15 16.8" />
-            </svg>
-            <span
-              className={`text-[15px] font-semibold ${
-                isLight ? "text-[#111827]" : "text-white"
-              }`}
-            >
-              23 credits
-            </span>
-          </div>
-        </div>
-
-        <div className="mt-5">
-          <div className="flex justify-between text-[13px] mb-2">
-            <span className={isLight ? "text-[#4b5563]" : "text-[#9ca3af]"}>
-              Monthly allocation used
-            </span>
-            <span
-              className={`font-medium ${
-                isLight ? "text-[#111827]" : "text-white"
-              }`}
-            >
-              23 / 50 remaining
-            </span>
-          </div>
-          <div
-            className={`w-full h-2 rounded-full overflow-hidden ${
-              isLight ? "bg-[#eaecf0]" : "bg-[#232528]"
-            }`}
-          >
-            <div
-              className="h-full bg-[#0ea5e9] rounded-full"
-              style={{ width: "46%" }}
-            />
-          </div>
-        </div>
-
-        <div
-          className={`mt-6 flex items-center justify-between pt-4 border-t border-dashed ${
-            isLight ? "border-[#eaecf0]" : "border-[#272a2e]"
-          }`}
-        >
-          <span
-            className={`text-[13px] ${
-              isLight ? "text-[#6b7280]" : "text-[#8b949e]"
-            }`}
-          >
-            Each deep research query uses 7 credits
-          </span>
-          <button
-            type="button"
-            className={`inline-flex items-center gap-1.5 rounded-xl text-white font-medium text-[13.5px] px-4 py-2 transition-colors cursor-pointer ${
-              isLight
-                ? "bg-[#0066cc] hover:bg-[#0052a3]"
-                : "bg-[#0ea5e9] hover:bg-[#0284c7]"
-            }`}
-          >
-            <CreditCard className="size-4" />
-            <span>Top up credits</span>
-          </button>
-        </div>
-      </div>
-
-      <div className={cardClass}>
-        <div className="flex items-center justify-between">
-          <div>
-            <h2
-              className={`text-[16px] font-semibold ${
-                isLight ? "text-[#111827]" : "text-white"
-              }`}
-            >
-              Current subscription
-            </h2>
-            <p
-              className={`mt-0.5 text-[13.5px] ${
-                isLight ? "text-[#6b7280]" : "text-[#8b949e]"
-              }`}
-            >
-              Your active plan and billing cycle
-            </p>
-          </div>
-          <span
-            className={`text-[12px] font-semibold px-3 py-1 rounded-full border ${
-              isLight
-                ? "border-[#60a5fa] bg-[#e6f0fa] text-[#1565c0]"
-                : "border-[#0284c7] bg-[#0c2135] text-[#38bdf8]"
-            }`}
-          >
-            Advocate Starter
-          </span>
-        </div>
-
-        <div
-          className={`mt-5 rounded-xl border p-4 flex items-center justify-between ${
-            isLight
-              ? "border-[#eaecf0] bg-white"
-              : "border-[#272a2e] bg-[#101214]"
-          }`}
-        >
-          <div>
-            <p
-              className={`text-[14px] font-medium ${
-                isLight ? "text-[#111827]" : "text-white"
-              }`}
-            >
-              ELI Professional Plan
-            </p>
-            <p
-              className={`text-[13px] mt-0.5 ${
-                isLight ? "text-[#6b7280]" : "text-[#8b949e]"
-              }`}
-            >
-              Unlimited Gazette lookups, 500 monthly AI research credits
-            </p>
-          </div>
-          <button
-            type="button"
-            className={`px-3.5 py-2 rounded-xl text-[13.5px] font-medium border transition-colors cursor-pointer ${
-              isLight
-                ? "border-[#eaecf0] bg-[#f8f9fa] text-[#111827] hover:bg-[#eef0f3]"
-                : "border-[#272a2e] bg-[#1a1c1e] text-white hover:bg-[#22252a]"
-            }`}
-          >
-            Upgrade plan
-          </button>
-        </div>
-      </div>
-
-      <div className={cardClass}>
-        <h2
-          className={`text-[16px] font-semibold ${
-            isLight ? "text-[#111827]" : "text-white"
-          }`}
-        >
-          Billing history
-        </h2>
-        <p
-          className={`mt-0.5 text-[13.5px] ${
-            isLight ? "text-[#6b7280]" : "text-[#8b949e]"
-          }`}
-        >
-          Download past receipts and invoices
-        </p>
-
-        <div
-          className={`mt-4 rounded-xl border px-4 py-3 flex items-center justify-between text-[13.5px] ${
-            isLight
-              ? "border-[#eaecf0] bg-white text-[#4b5563]"
-              : "border-[#272a2e] bg-[#101214] text-[#9ca3af]"
-          }`}
-        >
-          <span>Nov 2026 · Starter Credit Allocation</span>
-          <button
-            type="button"
-            className="inline-flex items-center gap-1.5 text-[#0ea5e9] hover:underline cursor-pointer"
-          >
-            <Download className="size-3.5" />
-            <span>Receipt</span>
-          </button>
-        </div>
-      </div>
-    </>
-  );
+  return null;
 }

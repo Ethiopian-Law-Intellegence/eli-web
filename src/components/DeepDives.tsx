@@ -15,7 +15,7 @@ export const DeepDives: React.FC = () => {
             Answers grounded in Ethiopian law, every one cited
           </h3>
           <p className="text-muted-foreground mt-3 sm:mt-4 text-pretty leading-relaxed text-sm">
-            Ask a legal question in plain language. ELI scans the relevant proclamations and delivers direct, structured answers with the exact article numbers and statutory text relied upon.
+            Ask a legal question in plain language. Seber AI scans the relevant proclamations and delivers direct, structured answers with the exact article numbers and statutory text relied upon.
           </p>
           <ul className="mt-5 sm:mt-6 space-y-2.5 sm:space-y-3">
             <li className="flex items-start gap-3 text-sm">
@@ -64,7 +64,7 @@ export const DeepDives: React.FC = () => {
             Side-by-side Amharic and English text
           </h3>
           <p className="text-muted-foreground mt-3 sm:mt-4 text-pretty leading-relaxed text-sm">
-            In Ethiopian courts, the Amharic text controls in case of conflict. ELI displays both languages side-by-side so you can verify the authoritative Amharic wording while reviewing the official English translation.
+            In Ethiopian courts, the Amharic text controls in case of conflict. Seber AI displays both languages side-by-side so you can verify the authoritative Amharic wording while reviewing the official English translation.
           </p>
           <ul className="mt-5 sm:mt-6 space-y-2.5 sm:space-y-3">
             <li className="flex items-start gap-3 text-sm">

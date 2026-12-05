@@ -1,7 +1,7 @@
 import type { CorpusDocumentItem, PassageDetail } from "@/lib/eli-api";
 
 export type LibraryTab = "laws" | "topics";
-export type LevelFilter = "all" | 1 | 2 | 5;
+export type LevelFilter = "all" | 1 | 2 | 3 | 4 | 5;
 export type TopicSourceFilter = "all" | "statutes" | "cassation";
 
 export interface EthiopianRegionOption {
@@ -11,20 +11,20 @@ export interface EthiopianRegionOption {
 }
 
 export const ETHIOPIAN_REGIONS: readonly EthiopianRegionOption[] = [
-  { code: "AA", label: "Addis Ababa", aliases: ["AA", "ADDIS_ABABA", "ET-AA", "ADDIS"] },
-  { code: "DD", label: "Dire Dawa", aliases: ["DD", "DIRE_DAWA", "ET-DD"] },
-  { code: "OR", label: "Oromia", aliases: ["OR", "OROMIA", "ET-OR"] },
-  { code: "AM", label: "Amhara", aliases: ["AM", "AMHARA", "ET-AM"] },
-  { code: "TG", label: "Tigray", aliases: ["TG", "TIGRAY", "ET-TI"] },
-  { code: "SD", label: "Sidama", aliases: ["SD", "SIDAMA", "ET-SI"] },
-  { code: "SM", label: "Somali", aliases: ["SM", "SOMALI", "ET-SO"] },
-  { code: "AF", label: "Afar", aliases: ["AF", "AFAR", "ET-AF"] },
-  { code: "BG", label: "Benishangul-Gumuz", aliases: ["BG", "BENISHANGUL_GUMUZ", "ET-BE"] },
-  { code: "GM", label: "Gambella", aliases: ["GM", "GAMBELLA", "ET-GA"] },
-  { code: "HR", label: "Harari", aliases: ["HR", "HARARI", "ET-HA"] },
-  { code: "SE", label: "South Ethiopia", aliases: ["SE", "SOUTH_ETHIOPIA", "SNNPR"] },
-  { code: "CE", label: "Central Ethiopia", aliases: ["CE", "CENTRAL_ETHIOPIA"] },
-  { code: "SWE", label: "South West Ethiopia", aliases: ["SWE", "SOUTH_WEST_ETHIOPIA", "SWEPR"] },
+  { code: "AA", label: "Addis Ababa", aliases: ["AA", "ADDIS_ABABA", "ET-AA", "ETH-AA", "ADDIS"] },
+  { code: "DD", label: "Dire Dawa", aliases: ["DD", "DIRE_DAWA", "ET-DD", "ETH-DD"] },
+  { code: "OR", label: "Oromia", aliases: ["OR", "OROMIA", "ET-OR", "ETH-OR"] },
+  { code: "AM", label: "Amhara", aliases: ["AM", "AMHARA", "ET-AM", "ETH-AM"] },
+  { code: "TG", label: "Tigray", aliases: ["TG", "TIGRAY", "ET-TI", "ETH-TI", "ETH-TG"] },
+  { code: "SD", label: "Sidama", aliases: ["SD", "SIDAMA", "ET-SI", "ETH-SI", "ETH-SD"] },
+  { code: "SM", label: "Somali", aliases: ["SM", "SOMALI", "ET-SO", "ETH-SO", "ETH-SM"] },
+  { code: "AF", label: "Afar", aliases: ["AF", "AFAR", "ET-AF", "ETH-AF"] },
+  { code: "BG", label: "Benishangul-Gumuz", aliases: ["BG", "BENISHANGUL_GUMUZ", "ET-BE", "ETH-BE", "ETH-BG"] },
+  { code: "GM", label: "Gambella", aliases: ["GM", "GAMBELLA", "ET-GA", "ETH-GA", "ETH-GM"] },
+  { code: "HR", label: "Harari", aliases: ["HR", "HARARI", "ET-HA", "ETH-HA", "ETH-HR"] },
+  { code: "SE", label: "South Ethiopia", aliases: ["SE", "SOUTH_ETHIOPIA", "SNNPR", "ETH-SE"] },
+  { code: "CE", label: "Central Ethiopia", aliases: ["CE", "CENTRAL_ETHIOPIA", "ETH-CE"] },
+  { code: "SWE", label: "South West Ethiopia", aliases: ["SWE", "SOUTH_WEST_ETHIOPIA", "SWEPR", "ETH-SWE"] },
 ];
 
 const OFFICIAL_NUMBER_PREFIX_RE =

@@ -7,19 +7,19 @@ export const WhyEliGrid: React.FC = () => {
     {
       title: "Search by Legal Issue",
       description:
-        "Ask questions by legal concept or factual scenario, not exact keywords. ELI identifies governing articles across the 2021 Commercial Code and Civil Code instantly.",
+        "Ask questions by legal concept or factual scenario, not exact keywords. Seber AI identifies governing articles across the 2021 Commercial Code and Civil Code instantly.",
       tag: "Intelligent Search",
     },
     {
       title: "Controlling Amharic Parity",
       description:
-        "Article 106 of the FDRE Constitution gives the Amharic text final legal authority. ELI displays both languages side-by-side so your research is always court-ready.",
+        "Article 106 of the FDRE Constitution gives the Amharic text final legal authority. Seber AI displays both languages side-by-side so your research is always court-ready.",
       tag: "Constitutional Fidelity",
     },
     {
       title: "No Made-Up Laws",
       description:
-        "ELI only answers from audited Negarit Gazetta texts. If Ethiopian statutory law does not address an issue, ELI tells you directly rather than inventing citations.",
+        "Seber AI only answers from audited Negarit Gazetta texts. If Ethiopian statutory law does not address an issue, Seber AI tells you directly rather than inventing citations.",
       tag: "Zero Hallucination",
     },
     {
@@ -47,7 +47,7 @@ export const WhyEliGrid: React.FC = () => {
       <div className="mx-auto max-w-6xl px-4 sm:px-6 py-12 sm:py-16 md:py-20">
         <div className="max-w-2xl mx-auto text-center">
           <p className="text-brand text-xs font-semibold uppercase tracking-wider">
-            Why ELI
+            Why Seber AI
           </p>
           <h2 className="font-serif mt-2 text-balance text-2xl tracking-tight sm:text-3xl md:text-4xl text-foreground">
             Built for how Ethiopian lawyers actually work

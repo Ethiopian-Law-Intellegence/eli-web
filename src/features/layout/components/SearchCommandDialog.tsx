@@ -110,7 +110,7 @@ export function SearchCommandDialog({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Search ELI"
+      aria-label="Search Seber AI"
       onClick={() => onOpenChange(false)}
       className="fixed inset-0 z-50 flex items-start justify-center pt-[8vh] sm:pt-[12vh] px-3 sm:px-4 bg-black/50 backdrop-blur-[1px]"
     >

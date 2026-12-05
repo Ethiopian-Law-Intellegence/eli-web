@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160" width="640" height="160" role="img" aria-label="Seber AI Horizontal Lockup — Dark">
+  <rect width="640" height="160" rx="16" fill="#0F1419"/>
+  <g transform="translate(24, 16) scale(0.25)">
+    <rect width="512" height="512" rx="108" fill="#0B4F43"/>
+    <g fill="#FFFFFF">
+      <polygon points="176,128 370,128 326,174 190,174 168,196 134,170"/>
+      <polygon points="128,178 210,238 246,200 304,200 214,294 128,232"/>
+      <polygon points="384,334 302,274 266,312 208,312 298,218 384,280"/>
+      <polygon points="336,384 142,384 186,338 322,338 344,316 378,342"/>
+    </g>
+  </g>
+  <text x="184" y="102" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="68" font-weight="700" letter-spacing="4" fill="#FFFFFF">SEBER</text>
+  <text x="456" y="102" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="68" font-weight="300" letter-spacing="4" fill="#B8924A">AI</text>
+</svg>

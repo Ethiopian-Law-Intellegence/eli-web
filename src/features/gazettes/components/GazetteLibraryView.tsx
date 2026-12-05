@@ -44,8 +44,8 @@ export function GazetteLibraryView({
                 isLight ? "text-[#64748b]" : "text-[#8b949e]"
               }`}
             >
-              Browse official Ethiopian statutes, codes, proclamations, and
-              Federal Supreme Court Cassation decisions.
+              Browse official Ethiopian codes, proclamations, regulations,
+              directives, and Federal Supreme Court Cassation decisions.
             </p>
           </div>
 

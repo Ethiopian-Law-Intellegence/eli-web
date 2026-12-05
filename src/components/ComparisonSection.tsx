@@ -43,10 +43,10 @@ export const ComparisonSection: React.FC = () => {
           How It Compares
         </p>
         <h2 className="font-serif mt-2 text-balance text-2xl tracking-tight sm:text-3xl md:text-4xl text-foreground">
-          Why Ethiopian lawyers choose ELI over generic AI
+          Why Ethiopian lawyers choose Seber AI over generic AI
         </h2>
         <p className="text-muted-foreground mt-3 text-pretty text-sm sm:text-base leading-relaxed">
-          Generic AI tools invent case citations. Manual searching is slow and exhausting. ELI gives you both speed and real authority.
+          Generic AI tools invent case citations. Manual searching is slow and exhausting. Seber AI gives you both speed and real authority.
         </p>
       </div>
 
@@ -69,7 +69,7 @@ export const ComparisonSection: React.FC = () => {
                 Manual Gazette Search
               </th>
               <th className="p-3 sm:p-3.5 font-semibold text-brand uppercase tracking-wider bg-brand-muted/40 text-[11px]">
-                ELI Legal Engine
+                Seber AI Legal Engine
               </th>
             </tr>
           </thead>

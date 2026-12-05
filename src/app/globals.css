@@ -137,4 +137,18 @@ button {
   50% { box-shadow: 0 0 0 2px rgba(234,179,8,.8), 0 0 18px rgba(250,204,21,.7); }
   100% { box-shadow: 0 0 0 1px rgba(234,179,8,.55), 0 0 10px rgba(250,204,21,.45); }
 }
+@keyframes seber-breathe {
+  0%, 100% {
+    opacity: 0.32;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+.seber-loader-breathe {
+  animation: seber-breathe 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  transform-origin: center;
+}
 @media print { .eli-pdf { display: none !important; } }

@@ -3,56 +3,40 @@
 import React, { useState, useEffect } from "react";
 import {
   AlertTriangle,
-  ArrowLeft,
   BookOpen,
   Check,
   ChevronDown,
   ChevronUp,
   Copy,
   FileText,
-  Loader2,
   RotateCcw,
-  Scale,
   ThumbsDown,
   ThumbsUp,
   Undo2,
-  X,
 } from "lucide-react";
+import { SeberLoader, SeberLogo } from "@/components/SeberLogo";
 import {
-  fetchPassageDetail,
-  getPassagePdfUrl,
   submitQueryFeedback,
   type CorpusDocumentItem,
   type FeedbackReason,
   type LegalAnswer,
-  type PassageDetail,
   type RetrievedPassage,
   type SavedResearchDetail,
   type StreamStatusPayload,
   type VerifiedCitation,
 } from "@/lib/eli-api";
-import { PdfViewer } from "@/features/pdf-viewer/components/PdfViewer";
+import { LegalMarkdown } from "./LegalMarkdown";
+import {
+  EvidenceSplitPanel,
+  keyciteBadgeClass,
+  type SelectedEvidence,
+} from "./EvidenceSplitPanel";
 import {
   PromptMessageBubble,
   type PromptVersionInfo,
 } from "./PromptMessageBubble";
 
-export interface SelectedEvidence {
-  passageId: string;
-  citationIndex: number;
-  title: string;
-  subtitle: string;
-  legalStatus: string;
-  keyciteSignal: string;
-  pdfRelpath: string | null;
-  pdfFilename: string | null;
-  pageStart: number | null;
-  pageEnd: number | null;
-  cassationFileNumber: string | null;
-  quotedExcerpt: string;
-  fullTextAm?: string | null;
-  fullTextEn?: string | null;
-}
+export { EvidenceSplitPanel, type SelectedEvidence };
 
 interface LiveResearchViewProps {
   query: string;
@@ -87,143 +71,6 @@ function formatCitationSubtitle(cit: VerifiedCitation, short = false): string {
     return "Preamble";
   }
   return "General Provision";
-}
-
-function keyciteBadgeClass(signal: string, isLight: boolean): string {
-  if (signal === "RED") {
-    return isLight
-      ? "bg-red-50 text-red-700 border-red-200"
-      : "bg-red-950/50 text-red-300 border-red-900";
-  }
-  if (signal === "YELLOW") {
-    return isLight
-      ? "bg-amber-50 text-amber-700 border-amber-200"
-      : "bg-amber-950/50 text-amber-300 border-amber-900";
-  }
-  return isLight
-    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-    : "bg-emerald-950/50 text-emerald-300 border-emerald-900";
-}
-
-function renderInlineWithCitations(
-  text: string,
-  citations: VerifiedCitation[],
-  onClickCite: (cit: VerifiedCitation) => void,
-  isLight: boolean
-): React.ReactNode[] {
-  // Split by **bold** and [n] citations
-  const tokens = text.split(/(\*\*[^*]+\*\*|\[\d+\])/g);
-  return tokens.map((tok, i) => {
-    if (tok.startsWith("**") && tok.endsWith("**")) {
-      return (
-        <strong
-          key={i}
-          className={isLight ? "font-semibold text-[#111827]" : "font-semibold text-white"}
-        >
-          {tok.slice(2, -2)}
-        </strong>
-      );
-    }
-    const m = /^\[(\d+)\]$/.exec(tok);
-    if (m) {
-      const idx = Number(m[1]);
-      const match = citations.find((c) => c.citation_index === idx);
-      if (match) {
-        return (
-          <button
-            key={i}
-            type="button"
-            onClick={() => onClickCite(match)}
-            title={`${match.doc_title_en || match.doc_code} · p. ${match.pdf_page_start ?? "N/A"}`}
-            className={`inline-flex items-center justify-center mx-0.5 px-1.5 py-0.2 rounded-md text-[11.5px] font-semibold border align-baseline cursor-pointer transition-colors ${
-              isLight
-                ? "bg-teal-50 text-teal-800 border-teal-200 hover:bg-teal-100"
-                : "bg-teal-950/60 text-teal-300 border-teal-800 hover:bg-teal-900/70"
-            }`}
-          >
-            {idx}
-          </button>
-        );
-      }
-    }
-    return <React.Fragment key={i}>{tok}</React.Fragment>;
-  });
-}
-
-function renderLegalMarkdown(
-  markdown: string,
-  citations: VerifiedCitation[],
-  onClickCite: (cit: VerifiedCitation) => void,
-  isLight: boolean
-) {
-  const lines = markdown.split("\n");
-  const elements: React.ReactNode[] = [];
-  let listItems: string[] = [];
-
-  const flushList = (keyPrefix: string) => {
-    if (listItems.length === 0) return;
-    elements.push(
-      <ul key={`${keyPrefix}-ul`} className="list-disc pl-5 space-y-2 my-2.5">
-        {listItems.map((item, idx) => (
-          <li key={idx} className="leading-relaxed">
-            {renderInlineWithCitations(item, citations, onClickCite, isLight)}
-          </li>
-        ))}
-      </ul>
-    );
-    listItems = [];
-  };
-
-  lines.forEach((rawLine, idx) => {
-    const line = rawLine.trim();
-    if (!line) {
-      flushList(`empty-${idx}`);
-      return;
-    }
-    if (line.startsWith("### ")) {
-      flushList(`h3-${idx}`);
-      const heading = line.slice(4).replace(/^\*\*|\*\*$/g, "");
-      elements.push(
-        <h3
-          key={`h3-${idx}`}
-          className={`text-[15.5px] font-semibold mt-5 mb-2 tracking-tight ${
-            isLight ? "text-[#111827]" : "text-white"
-          }`}
-        >
-          {heading}
-        </h3>
-      );
-      return;
-    }
-    if (line.startsWith("## ")) {
-      flushList(`h2-${idx}`);
-      const heading = line.slice(3).replace(/^\*\*|\*\*$/g, "");
-      elements.push(
-        <h2
-          key={`h2-${idx}`}
-          className={`text-[16.5px] font-semibold mt-5 mb-2 ${
-            isLight ? "text-[#111827]" : "text-white"
-          }`}
-        >
-          {heading}
-        </h2>
-      );
-      return;
-    }
-    if (/^[-*]\s+/.test(line)) {
-      listItems.push(line.replace(/^[-*]\s+/, ""));
-      return;
-    }
-    flushList(`p-${idx}`);
-    elements.push(
-      <p key={`p-${idx}`} className="leading-relaxed my-2">
-        {renderInlineWithCitations(line, citations, onClickCite, isLight)}
-      </p>
-    );
-  });
-
-  flushList("end");
-  return elements;
 }
 
 export function LiveResearchView({
@@ -417,9 +264,9 @@ export function LiveResearchView({
             }`}
           >
             {isStreaming ? (
-              <Loader2 className="size-3.5 animate-spin" />
+              <SeberLoader size={14} />
             ) : (
-              <Scale className="size-3.5" />
+              <SeberLogo size={14} theme={isLight ? "light" : "dark"} />
             )}
           </div>
 
@@ -457,7 +304,7 @@ export function LiveResearchView({
               {passages.length > 0 ? (
                 <Check className="size-3.5 text-[#10b981]" />
               ) : (
-                <Loader2 className="size-3.5 animate-spin text-[#0d9488]" />
+                <SeberLoader size={14} className={isLight ? "text-[#1C2429]" : "text-white"} />
               )}
               <span className="font-medium">
                 {passages.length > 0
@@ -505,7 +352,7 @@ export function LiveResearchView({
 
             {isStreaming && statusStep && statusStep.phase !== "retrieving" && (
               <div className="flex items-center gap-2">
-                <Loader2 className="size-3.5 animate-spin text-[#0d9488]" />
+                <SeberLoader size={14} className={isLight ? "text-[#1C2429]" : "text-white"} />
                 <span className="font-medium">{statusStep.message}</span>
               </div>
             )}
@@ -530,7 +377,7 @@ export function LiveResearchView({
                 {/503|UNAVAILABLE|All chat models failed|RESOURCE_EXHAUSTED|429|timeout/i.test(
                   error
                 )
-                  ? "ELI is experiencing high demand right now. Please try again in a few seconds."
+                  ? "Seber AI is experiencing high demand right now. Please try again in a few seconds."
                   : error}
               </p>
             </div>
@@ -582,12 +429,12 @@ export function LiveResearchView({
             isLight ? "text-[#1f2937]" : "text-[#d1d5db]"
           }`}
         >
-          {renderLegalMarkdown(
-            answer.answer_markdown,
-            citations,
-            openCitationEvidence,
-            isLight
-          )}
+          <LegalMarkdown
+            markdown={answer.answer_markdown}
+            citations={citations}
+            onClickCite={openCitationEvidence}
+            isLight={isLight}
+          />
 
           {/* Action Bar: Copy, Like, Dislike, Undo (Antigravity Agent Manager style) */}
           {!isStreaming && (
@@ -765,425 +612,6 @@ export function LiveResearchView({
               </button>
             ))}
           </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function renderHighlightedText(
-  fullText: string,
-  excerpt: string,
-  isLight: boolean
-): React.ReactNode {
-  const probe = excerpt.trim().replace(/\.\.\.|…/g, "").trim();
-  if (probe.length < 18) return fullText;
-  const anchor = probe.slice(0, Math.min(80, probe.length));
-  const idx = fullText.indexOf(anchor);
-  if (idx === -1) return fullText;
-
-  const endIdx = Math.min(fullText.length, idx + Math.max(anchor.length, probe.length));
-  return (
-    <>
-      {fullText.slice(0, idx)}
-      <mark
-        className={`rounded px-0.5 ${
-          isLight
-            ? "bg-teal-100 text-[#0f172a]"
-            : "bg-teal-900/70 text-teal-100"
-        }`}
-      >
-        {fullText.slice(idx, endIdx)}
-      </mark>
-      {fullText.slice(endIdx)}
-    </>
-  );
-}
-
-export function EvidenceSplitPanel({
-  evidence,
-  onClose,
-  resolvedTheme = "light",
-}: {
-  evidence: SelectedEvidence;
-  onClose: () => void;
-  resolvedTheme?: "dark" | "light";
-}) {
-  const isLight = resolvedTheme === "light";
-  const [activeTab, setActiveTab] = useState<"pdf" | "text">("pdf");
-  const [detail, setDetail] = useState<PassageDetail | null>(null);
-  const [loadingDetail, setLoadingDetail] = useState(false);
-  const [copied, setCopied] = useState(false);
-
-  const pdfUrl = getPassagePdfUrl(evidence.passageId);
-
-  useEffect(() => {
-    let cancelled = false;
-    setActiveTab("pdf");
-    setDetail(null);
-    setLoadingDetail(true);
-    fetchPassageDetail(evidence.passageId)
-      .then((data) => {
-        if (!cancelled) {
-          setDetail(data);
-          setLoadingDetail(false);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setLoadingDetail(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [evidence.passageId]);
-
-  const fullTextAm = detail?.text_am ?? evidence.fullTextAm ?? null;
-  const fullTextEn = detail?.text_en ?? evidence.fullTextEn ?? null;
-  const holdingAm = detail?.legal_holding_am ?? null;
-
-  const handleCopyText = async () => {
-    const copyBlock = [
-      holdingAm ? `Binding Holding:\n${holdingAm}` : "",
-      fullTextAm ? `Amharic:\n${fullTextAm}` : "",
-      fullTextEn ? `English:\n${fullTextEn}` : "",
-    ]
-      .filter(Boolean)
-      .join("\n\n");
-    if (!copyBlock) return;
-    try {
-      await navigator.clipboard.writeText(copyBlock);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // ignore clipboard errors
-    }
-  };
-
-  return (
-    <div
-      className={`w-full lg:w-1/2 flex flex-col h-full border-l overflow-hidden ${
-        isLight
-          ? "bg-[#f8f9fa] border-[#eaecf0] text-[#111827]"
-          : "bg-[#131518] border-[#232528] text-[#e6edf3]"
-      }`}
-    >
-      {/* Top Header */}
-      <div
-        className={`flex items-center justify-between gap-2 px-3 sm:px-5 py-2.5 sm:py-3 border-b shrink-0 ${
-          isLight ? "bg-white border-[#eaecf0]" : "bg-[#16181a] border-[#232528]"
-        }`}
-      >
-        <div className="flex items-center gap-2 min-w-0 flex-1">
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Back to research"
-            className={`lg:hidden inline-flex items-center justify-center size-8 -ml-1 rounded-lg shrink-0 cursor-pointer transition-colors ${
-              isLight
-                ? "text-[#374151] hover:bg-[#f1f5f9]"
-                : "text-[#cbd5e1] hover:bg-[#232528]"
-            }`}
-          >
-            <ArrowLeft className="size-4.5" />
-          </button>
-
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded bg-[#0d9488] text-white text-[11px] font-bold shrink-0">
-                [{evidence.citationIndex}]
-              </span>
-              <h3 className="text-[13.5px] sm:text-[14px] font-semibold truncate">
-                {evidence.title}
-              </h3>
-            </div>
-            <p
-              className={`text-[11.5px] sm:text-[12px] font-mono mt-0.5 truncate ${
-                isLight ? "text-[#64748b]" : "text-[#8b949e]"
-              }`}
-            >
-              {evidence.subtitle}
-              {evidence.pageStart != null
-                ? ` · Pages ${evidence.pageStart}${
-                    evidence.pageEnd && evidence.pageEnd !== evidence.pageStart
-                      ? `–${evidence.pageEnd}`
-                      : ""
-                  }`
-                : ""}
-            </p>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close evidence panel"
-          className={`hidden lg:inline-flex p-1.5 rounded-lg cursor-pointer shrink-0 ${
-            isLight
-              ? "text-[#64748b] hover:bg-[#f1f5f9] hover:text-[#111827]"
-              : "text-[#8b949e] hover:bg-[#232528] hover:text-white"
-          }`}
-        >
-          <X className="size-4" />
-        </button>
-      </div>
-
-      {/* Dual-Tab Bar: Official PDF (Default) | Clean Text (Copy) */}
-      <div
-        className={`flex items-center justify-between gap-2 px-3 sm:px-4 py-2 border-b shrink-0 ${
-          isLight ? "bg-[#f8f9fa] border-[#eaecf0]" : "bg-[#14171a] border-[#232528]"
-        }`}
-      >
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setActiveTab("pdf")}
-            className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[12px] sm:text-[12.5px] font-medium cursor-pointer transition-colors ${
-              activeTab === "pdf"
-                ? isLight
-                  ? "bg-white text-[#111827] shadow-xs border border-[#e2e8f0]"
-                  : "bg-[#22262c] text-white border border-[#30363d]"
-                : isLight
-                ? "text-[#64748b] hover:text-[#111827]"
-                : "text-[#8b949e] hover:text-white"
-            }`}
-          >
-            <FileText className="size-3.5 text-[#0d9488]" />
-            <span>Official PDF</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab("text")}
-            className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[12px] sm:text-[12.5px] font-medium cursor-pointer transition-colors ${
-              activeTab === "text"
-                ? isLight
-                  ? "bg-white text-[#111827] shadow-xs border border-[#e2e8f0]"
-                  : "bg-[#22262c] text-white border border-[#30363d]"
-                : isLight
-                ? "text-[#64748b] hover:text-[#111827]"
-                : "text-[#8b949e] hover:text-white"
-            }`}
-          >
-            <BookOpen className="size-3.5 text-[#0d9488]" />
-            <span className="sm:hidden">Text</span>
-            <span className="hidden sm:inline">Clean Text (Copy)</span>
-          </button>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <span
-            className={`text-[10.5px] font-semibold px-2 py-0.5 rounded-full border ${keyciteBadgeClass(
-              evidence.keyciteSignal,
-              isLight
-            )}`}
-          >
-            {evidence.legalStatus}
-          </span>
-          {activeTab === "text" && (
-            <button
-              type="button"
-              onClick={handleCopyText}
-              className={`inline-flex items-center gap-1 text-[12px] font-medium px-2 py-1 rounded-lg cursor-pointer transition-colors ${
-                isLight
-                  ? "text-[#475569] hover:bg-[#e2e8f0]/60 hover:text-[#111827]"
-                  : "text-[#9ca3af] hover:bg-[#23262b] hover:text-white"
-              }`}
-            >
-              {copied ? (
-                <Check className="size-3.5 text-[#10b981]" />
-              ) : (
-                <Copy className="size-3.5" />
-              )}
-              <span>{copied ? "Copied" : "Copy"}</span>
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Tab Body */}
-      {activeTab === "pdf" ? (
-        <div className="flex-1 w-full min-h-0 flex flex-col">
-          <PdfViewer
-            key={pdfUrl}
-            url={pdfUrl}
-            initialPage={1}
-            highlightTexts={[evidence.quotedExcerpt, fullTextEn, fullTextAm]}
-            isLight={isLight}
-          />
-        </div>
-      ) : (
-        <div className="flex-1 overflow-y-auto p-5 space-y-4 text-[14px] leading-relaxed">
-          <div className="flex items-center gap-2 flex-wrap">
-            {detail?.verification_status && (
-              <span
-                className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${
-                  detail.verification_status === "VERIFIED"
-                    ? isLight
-                      ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                      : "bg-emerald-950/50 text-emerald-300 border-emerald-900"
-                    : isLight
-                    ? "bg-slate-100 text-slate-700 border-slate-200"
-                    : "bg-[#1c1e20] text-[#9ca3af] border-[#272a2e]"
-                }`}
-              >
-                {detail.verification_status === "VERIFIED"
-                  ? "Editor Verified"
-                  : "Unverified (AI-Parsed)"}
-              </span>
-            )}
-            {detail?.topics &&
-              detail.topics.slice(0, 3).map((tCode) => (
-                <span
-                  key={tCode}
-                  className={`text-[11px] font-mono px-2 py-0.5 rounded-full border ${
-                    isLight
-                      ? "bg-teal-50/70 text-teal-800 border-teal-200"
-                      : "bg-teal-950/40 text-teal-300 border-teal-900"
-                  }`}
-                >
-                  {tCode}
-                </span>
-              ))}
-            {detail?.bench_judge_count && (
-              <span
-                className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${
-                  detail.bench_judge_count >= 7
-                    ? isLight
-                      ? "bg-purple-50 text-purple-800 border-purple-200"
-                      : "bg-purple-950/50 text-purple-300 border-purple-900"
-                    : isLight
-                    ? "bg-slate-100 text-slate-700 border-slate-200"
-                    : "bg-slate-900 text-slate-300 border-slate-700"
-                }`}
-              >
-                {detail.bench_judge_count}-Judge Cassation Bench
-              </span>
-            )}
-            {evidence.pdfFilename && (
-              <span
-                className={`text-[11.5px] font-mono px-2.5 py-0.5 rounded-full border ${
-                  isLight
-                    ? "bg-white border-[#e2e8f0] text-[#475569]"
-                    : "bg-[#1c1e20] border-[#272a2e] text-[#9ca3af]"
-                }`}
-              >
-                {evidence.pdfFilename}
-                {evidence.pageStart != null
-                  ? ` · pp. ${evidence.pageStart}-${evidence.pageEnd ?? evidence.pageStart}`
-                  : ""}
-              </span>
-            )}
-          </div>
-
-          {(detail?.petitioner ||
-            detail?.respondent ||
-            detail?.decision_date_ethiopian) && (
-            <div
-              className={`rounded-xl border p-3.5 text-[13px] space-y-1 ${
-                isLight
-                  ? "bg-white border-[#e2e8f0]"
-                  : "bg-[#16181a] border-[#232528]"
-              }`}
-            >
-              {detail.petitioner && (
-                <p>
-                  <span className="font-semibold">አመልካች (Petitioner):</span>{" "}
-                  {detail.petitioner}
-                </p>
-              )}
-              {detail.respondent && (
-                <p>
-                  <span className="font-semibold">ተጠሪ (Respondent):</span>{" "}
-                  {detail.respondent}
-                </p>
-              )}
-              {detail.decision_date_ethiopian && (
-                <p>
-                  <span className="font-semibold">ውሳኔ ቀን (Date):</span>{" "}
-                  {detail.decision_date_ethiopian}
-                </p>
-              )}
-            </div>
-          )}
-
-          {holdingAm && (
-            <div
-              className={`rounded-xl border p-4 ${
-                isLight
-                  ? "bg-teal-50/50 border-teal-200"
-                  : "bg-teal-950/30 border-teal-900"
-              }`}
-            >
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#0d9488] mb-2">
-                Binding Cassation Holding (የሕግ ትርጉም / ጭብጥ)
-              </p>
-              <p className="whitespace-pre-wrap">{holdingAm}</p>
-            </div>
-          )}
-
-          {evidence.quotedExcerpt && (
-            <div
-              className={`rounded-xl border p-4 ${
-                isLight
-                  ? "bg-white border-[#e2e8f0]"
-                  : "bg-[#16181a] border-[#232528]"
-              }`}
-            >
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#0d9488] mb-2">
-                Cited Verbatim Excerpt
-              </p>
-              <p className="whitespace-pre-wrap">{evidence.quotedExcerpt}</p>
-            </div>
-          )}
-
-          {loadingDetail && !fullTextAm && !fullTextEn && (
-            <div className="flex items-center gap-2 py-4 text-xs text-[#64748b]">
-              <Loader2 className="size-3.5 animate-spin text-[#0d9488]" />
-              <span>Loading full parent authority text...</span>
-            </div>
-          )}
-
-          {fullTextAm && (
-            <div
-              className={`rounded-xl border p-4 ${
-                isLight
-                  ? "bg-white border-[#e2e8f0]"
-                  : "bg-[#16181a] border-[#232528]"
-              }`}
-            >
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#0d9488] mb-2">
-                Full Controlling Amharic Text (Proc. 3/1995 Art. 2(4))
-              </p>
-              <p className="whitespace-pre-wrap text-[14px]">
-                {renderHighlightedText(
-                  fullTextAm,
-                  evidence.quotedExcerpt,
-                  isLight
-                )}
-              </p>
-            </div>
-          )}
-
-          {fullTextEn && (
-            <div
-              className={`rounded-xl border p-4 ${
-                isLight
-                  ? "bg-white border-[#e2e8f0]"
-                  : "bg-[#16181a] border-[#232528]"
-              }`}
-            >
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#64748b] mb-2">
-                Full Official English Text
-              </p>
-              <p className="whitespace-pre-wrap text-[14px]">
-                {renderHighlightedText(
-                  fullTextEn,
-                  evidence.quotedExcerpt,
-                  isLight
-                )}
-              </p>
-            </div>
-          )}
         </div>
       )}
     </div>

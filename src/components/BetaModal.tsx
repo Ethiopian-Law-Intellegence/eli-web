@@ -47,7 +47,7 @@ export const BetaModal: React.FC<BetaModalProps> = ({ isOpen, onClose }) => {
               Request Received
             </h3>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Thank you, {formData.name}. We have saved your request for ELI early access. We will reach out to <span className="font-medium text-foreground">{formData.email}</span> shortly.
+              Thank you, {formData.name}. We have saved your request for Seber AI early access. We will reach out to <span className="font-medium text-foreground">{formData.email}</span> shortly.
             </p>
             <button
               onClick={() => {

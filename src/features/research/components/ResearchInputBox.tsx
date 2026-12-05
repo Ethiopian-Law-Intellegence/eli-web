@@ -360,7 +360,7 @@ export function ResearchInputBox({
           isLight ? "text-[#94a3b8]" : "text-[#555d68]"
         }`}
       >
-        ELI can make mistakes. Verify citations.
+        Seber AI can make mistakes. Verify citations.
       </p>
     </div>
   );

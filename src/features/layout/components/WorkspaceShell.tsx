@@ -90,7 +90,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
       ? "Library"
       : currentTab === "settings"
       ? "Settings"
-      : "ELI");
+      : "Seber AI");
 
   return (
     <AuthProvider resolvedTheme={resolvedTheme}>

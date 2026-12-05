@@ -377,16 +377,6 @@ export default function PdfCanvasViewer({
           >
             <Plus className="size-3.5" />
           </button>
-          <button
-            id="pdf-zoom-reset"
-            type="button"
-            className={btn}
-            aria-label="Fit width"
-            title="Fit width"
-            onClick={() => setZoom(1)}
-          >
-            <Maximize2 className="size-3.5" />
-          </button>
         </div>
       </div>
 

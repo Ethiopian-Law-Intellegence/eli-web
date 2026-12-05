@@ -150,7 +150,7 @@ export function PassageReaderDrawer({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12.5px] font-medium text-[#0d9488] hover:bg-[#0d9488]/10 cursor-pointer"
             >
               <Sparkles className="size-3.5" />
-              <span>Ask ELI about this</span>
+              <span>Ask Seber AI about this</span>
             </button>
           </div>
         )}

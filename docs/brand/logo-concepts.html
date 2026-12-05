@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Seber AI — 5 Modern Logo Concepts</title>
+  <style>
+    :root {
+      --emerald: #0B4F43;
+      --teal: #0d9488;
+      --teal-bright: #14b8a6;
+      --obsidian: #0F1419;
+      --gold: #B8924A;
+      --paper: #F9F8F5;
+      --border: #E5E2DA;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--paper);
+      color: var(--obsidian);
+      padding: 40px 24px 80px;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    h1 { font-size: 28px; margin: 0 0 8px; letter-spacing: -0.025em; }
+    .sub { color: #52606D; margin: 0 0 36px; font-size: 15px; }
+    .concept {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+    .concept-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .concept-title { font-size: 18px; font-weight: 700; margin: 0; }
+    .concept-tag {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--emerald);
+      background: #E8F3F0;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .concept-desc { font-size: 14px; color: #52606D; margin: 0 0 22px; line-height: 1.5; }
+    .row {
+      display: grid;
+      grid-template-columns: 1.2fr 1.2fr 0.8fr;
+      gap: 16px;
+    }
+    @media (max-width: 780px) { .row { grid-template-columns: 1fr; } }
+    .surface {
+      border-radius: 14px;
+      padding: 28px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      min-height: 144px;
+    }
+    .surface.light { background: var(--paper); border: 1px solid var(--border); }
+    .surface.dark { background: var(--obsidian); border: 1px solid #1F2933; color: #FFFFFF; }
+    .surface.avatar { background: #EEF2F1; border: 1px solid var(--border); }
+    .surface-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.6; }
+
+    .lockup {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      cursor: pointer;
+    }
+    .wordmark {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 5px;
+      font-size: 21px;
+      letter-spacing: 0.04em;
+      line-height: 1;
+    }
+    .wordmark .seber { font-weight: 700; }
+    .wordmark .ai { font-weight: 400; color: var(--emerald); }
+    .surface.dark .wordmark .ai { color: var(--teal-bright); }
+
+    .tg-circle {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: var(--emerald);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    /* Subtle hover animations */
+    .lockup svg, .tg-circle svg { transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+    .lockup:hover svg { transform: scale(1.06); }
+    .c4-bar { transition: transform 220ms ease-out; }
+    .lockup:hover .c4-b1 { transform: translateX(3px); }
+    .lockup:hover .c4-b3 { transform: translateX(-3px); }
+    .c5-bl, .c5-br { transition: transform 220ms ease-out; }
+    .lockup:hover .c5-bl { transform: translateX(-2.5px); }
+    .lockup:hover .c5-br { transform: translateX(2.5px); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Seber AI — 5 Modern Logo Concepts</h1>
+    <p class="sub">Transparent primary-color marks for web light &amp; dark navbars + circular Telegram avatar preview. Hover any lockup to feel the motion.</p>
+
+    <!-- CONCEPT 1: Modern Section Symbol § + S -->
+    <div class="concept">
+      <div class="concept-head">
+        <h2 class="concept-title">1. Modern Section Mark (§ + S)</h2>
+        <span class="concept-tag">Pure Legal Minimalism</span>
+      </div>
+      <p class="concept-desc">A sleek, geometric redraw of the universal legal section symbol (§) that reads simultaneously as Article/Law and S for Seber. Clean, timeless, unmistakable in law.</p>
+      <div class="row">
+        <div class="surface light">
+          <div class="lockup">
+            <svg width="34" height="34" viewBox="0 0 64 64" fill="none">
+              <path d="M44 17C44 12.2 39 9 32 9C24.8 9 20 12.6 20 17.6C20 22.4 24.2 24.8 32 27.6C39.8 30.4 44 33.2 44 38.4C44 43.4 39.2 47 32 47" stroke="#0B4F43" stroke-width="5.2" stroke-linecap="round"/>
+              <path d="M20 47C20 51.8 25 55 32 55C39.2 55 44 51.4 44 46.4C44 41.6 39.8 39.2 32 36.4C24.2 33.6 20 30.8 20 25.6C20 20.6 24.8 17 32 17" stroke="#0B4F43" stroke-width="5.2" stroke-linecap="round"/>
+            </svg>
+            <span class="wordmark"><span class="seber">SEBER</span><span class="ai">AI</span></span>
+          </div>
+          <span class="surface-label">Light Navbar (No BG)</span>
+        </div>
+        <div class="surface dark">
+          <div class="lockup">
+            <svg width="34" height="34" viewBox="0 0 64 64" fill="none">
+              <path d="M44 17C44 12.2 39 9 32 9C24.8 9 20 12.6 20 17.6C20 22.4 24.2 24.8 32 27.6C39.8 30.4 44 33.2 44 38.4C44 43.4 39.2 47 32 47" stroke="#14b8a6" stroke-width="5.2" stroke-linecap="round"/>
+              <path d="M20 47C20 51.8 25 55 32 55C39.2 55 44 51.4 44 46.4C44 41.6 39.8 39.2 32 36.4C24.2 33.6 20 30.8 20 25.6C20 20.6 24.8 17 32 17" stroke="#14b8a6" stroke-width="5.2" stroke-linecap="round"/>
+            </svg>
+            <span class="wordmark"><span class="seber">SEBER</span><span class="ai">AI</span></span>
+          </div>
+          <span class="surface-label">Dark Navbar (No BG)</span>
+        </div>
+        <div class="surface avatar">
+          <div class="tg-circle">
+            <svg width="38" height="38" viewBox="0 0 64 64" fill="none">
+              <path d="M44 17C44 12.2 39 9 32 9C24.8 9 20 12.6 20 17.6C20 22.4 24.2 24.8 32 27.6C39.8 30.4 44 33.2 44 38.4C44 43.4 39.2 47 32 47" stroke="#FFFFFF" stroke-width="5.4" stroke-linecap="round"/>
+              <path d="M20 47C20 51.8 25 55 32 55C39.2 55 44 51.4 44 46.4C44 41.6 39.8 39.2 32 36.4C24.2 33.6 20 30.8 20 25.6C20 20.6 24.8 17 32 17" stroke="#FFFFFF" stroke-width="5.4" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <span class="surface-label">Telegram Avatar</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONCEPT 2: Minimalist Ge'ez ሰ Monogram -->
+    <div class="concept">
+      <div class="concept-head">
+        <h2 class="concept-title">2. Minimalist Ge'ez "ሰ" Monogram</h2>
+        <span class="concept-tag">Unmistakably Ethiopian</span>
+      </div>
+      <p class="concept-desc">An architectural Swiss-grid rendering of the Amharic letter ሰ (for ሰበር). Ownable, culturally iconic in Ethiopia, and sleek as an abstract monogram globally.</p>
+      <div class="row">
+        <div class="surface light">
+          <div class="lockup">
+            <svg width="34" height="34" viewBox="0 0 64 64" fill="none">
+              <path d="M13 18V39C13 47.5 21 53 32 53C43 53 51 47.5 51 39V18" stroke="#0B4F43" stroke-width="5.5" stroke-linecap="round"/>
+              <path d="M32 12V36" stroke="#0B4F43" stroke-width="5.5" stroke-linecap="round"/>
+              <path d="M13 26H51" stroke="#0B4F43" stroke-width="5.5" stroke-linecap="round"/>
+            </svg>
+            <span class="wordmark"><span class="seber">SEBER</span><span class="ai">AI</span></span>
+          </div>
+          <span class="surface-label">Light Navbar (No BG)</span>
+        </div>
+        <div class="surface dark">
+          <div class="lockup">
+            <svg width="34" height="34" viewBox="0 0 64 64" fill="none">
+              <path d="M13 18V39C13 47.5 21 53 32 53C43 53 51 47.5 51 39V18" stroke="#14b8a6" stroke-width="5.5" stroke-linecap="round"/>
+              <path d="M32 12V36" stroke="#14b8a6" stroke-width="5.5" stroke-linecap="round"/>
+              <path d="M13 26H51" stroke="#14b8a6" stroke-width="5.5" stroke-linecap="round"/>
+            </svg>
+            <span class="wordmark"><span class="seber">SEBER</span><span class="ai">AI</span></span>
+          </div>
+          <span class="surface-label">Dark Navbar (No BG)</span>
+        </div>
+        <div class="surface avatar">
+          <div class="tg-circle">
+            <svg width="38" height="38" viewBox="0 0 64 64" fill="none">
+              <path d="M13 18V39C13 47.5 21 53 32 53C43 53 51 47.5 51 39V18" stroke="#FFFFFF" stroke-width="5.6" stroke-linecap="round"/>
+              <path d="M32 12V36" stroke="#FFFFFF" stroke-width="5.6" stroke-linecap="round"/>
+              <path d="M13 26H51" stroke="#FFFFFF" stroke-width="5.6" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <span class="surface-label">Telegram Avatar</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONCEPT 3: High-Court Bench / Keystone -->
+    <div class="concept">
+      <div class="concept-head">
+        <h2 class="concept-title">3. High-Court Bench &amp; Keystone</h2>
+        <span class="concept-tag">Institutional Authority</span>
+      </div>
+      <p class="concept-desc">Two clean architectural pillars supporting a bold judicial lintel with a centered keystone dot representing the final binding ruling.</p>
+      <div class="row">
+        <div class="surface light">
+          <div class="lockup">
+            <svg width="34" height="34" viewBox="0 0 64 64" fill="none">
+              <rect x="10" y="13" width="44" height="7" rx="3.5" fill="#0B4F43"/>
+              <rect x="15" y="25" width="7.5" height="27" rx="3.75" fill="#0B4F43"/>
+              <rect x="41.5" y="25" width="7.5" height="27" rx="3.75" fill="#0B4F43"/>
+              <circle cx="32" cy="36" r="5" fill="#B8924A"/>
+            </svg>
+            <span class="wordmark"><span class="seber">SEBER</span><span class="ai">AI</span></span>
+          </div>
+          <span class="surface-label">Light Navbar (No BG)</span>
+        </div>
+        <div class="surface dark">
+          <div class="lockup">
+            <svg width="34" height="34" viewBox="0 0 64 64" fill="none">
+              <rect x="10" y="13" width="44" height="7" rx="3.5" fill="#14b8a6"/>
+              <rect x="15" y="25" width="7.5" height="27" rx="3.75" fill="#14b8a6"/>
+              <rect x="41.5" y="25" width="7.5" height="27" rx="3.75" fill="#14b8a6"/>
+              <circle cx="32" cy="36" r="5" fill="#B8924A"/>
+            </svg>
+            <span class="wordmark"><span class="seber">SEBER</span><span class="ai">AI</span></span>
+          </div>
+          <span class="surface-label">Dark Navbar (No BG)</span>
+        </div>
+        <div class="surface avatar">
+          <div class="tg-circle">
+            <svg width="38" height="38" viewBox="0 0 64 64" fill="none">
+              <rect x="10" y="13" width="44" height="7" rx="3.5" fill="#FFFFFF"/>
+              <rect x="15" y="25" width="7.5" height="27" rx="3.75" fill="#FFFFFF"/>
+              <rect x="41.5" y="25" width="7.5" height="27" rx="3.75" fill="#FFFFFF"/>
+              <circle cx="32" cy="36" r="5" fill="#B8924A"/>
+            </svg>
+          </div>
+          <span class="surface-label">Telegram Avatar</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONCEPT 4: Stacked Volumes / Precedent Bars -->
+    <div class="concept">
+      <div class="concept-head">
+        <h2 class="concept-title">4. Stacked Precedent Bars (Subtle S)</h2>
+        <span class="concept-tag">Modern SaaS · 1,000+ Laws</span>
+      </div>
+      <p class="concept-desc">Three offset horizontal bars evoking stacked Federal Negarit Gazettes &amp; Cassation Volumes while subtly tracing an S rhythm. Effortless at 16px and sleek in motion.</p>
+      <div class="row">
+        <div class="surface light">
+          <div class="lockup">
+            <svg width="34" height="34" viewBox="0 0 64 64" fill="none">
+              <rect class="c4-bar c4-b1" x="20" y="13" width="34" height="9" rx="4.5" fill="#0B4F43"/>
+              <rect class="c4-bar" x="15" y="27.5" width="34" height="9" rx="4.5" fill="#0B4F43" opacity="0.82"/>
+              <rect class="c4-bar c4-b3" x="10" y="42" width="34" height="9" rx="4.5" fill="#0B4F43"/>
+            </svg>
+            <span class="wordmark"><span class="seber">SEBER</span><span class="ai">AI</span></span>
+          </div>
+          <span class="surface-label">Light Navbar (No BG)</span>
+        </div>
+        <div class="surface dark">
+          <div class="lockup">
+            <svg width="34" height="34" viewBox="0 0 64 64" fill="none">
+              <rect class="c4-bar c4-b1" x="20" y="13" width="34" height="9" rx="4.5" fill="#14b8a6"/>
+              <rect class="c4-bar" x="15" y="27.5" width="34" height="9" rx="4.5" fill="#14b8a6" opacity="0.82"/>
+              <rect class="c4-bar c4-b3" x="10" y="42" width="34" height="9" rx="4.5" fill="#14b8a6"/>
+            </svg>
+            <span class="wordmark"><span class="seber">SEBER</span><span class="ai">AI</span></span>
+          </div>
+          <span class="surface-label">Dark Navbar (No BG)</span>
+        </div>
+        <div class="surface avatar">
+          <div class="tg-circle">
+            <svg width="38" height="38" viewBox="0 0 64 64" fill="none">
+              <rect x="20" y="13" width="34" height="9" rx="4.5" fill="#FFFFFF"/>
+              <rect x="15" y="27.5" width="34" height="9" rx="4.5" fill="#FFFFFF" opacity="0.82"/>
+              <rect x="10" y="42" width="34" height="9" rx="4.5" fill="#FFFFFF"/>
+            </svg>
+          </div>
+          <span class="surface-label">Telegram Avatar</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONCEPT 5: Citation Bracket Frame -->
+    <div class="concept">
+      <div class="concept-head">
+        <h2 class="concept-title">5. Citation Bracket Frame ([ ◆ ])</h2>
+        <span class="concept-tag">Verified AI Precision</span>
+      </div>
+      <p class="concept-desc">Crisp architectural citation brackets framing a central diamond node — visualizing verified, zero-hallucination Ethiopian legal citations. Linear / Vercel caliber minimalism.</p>
+      <div class="row">
+        <div class="surface light">
+          <div class="lockup">
+            <svg width="34" height="34" viewBox="0 0 64 64" fill="none">
+              <path class="c5-bl" d="M22 14H15C13.3 14 12 15.3 12 17V47C12 48.7 13.3 50 15 50H22" stroke="#0B4F43" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path class="c5-br" d="M42 14H49C50.7 14 52 15.3 52 17V47C52 48.7 50.7 50 49 50H42" stroke="#0B4F43" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <polygon points="32,22 41,32 32,42 23,32" fill="#0B4F43"/>
+            </svg>
+            <span class="wordmark"><span class="seber">SEBER</span><span class="ai">AI</span></span>
+          </div>
+          <span class="surface-label">Light Navbar (No BG)</span>
+        </div>
+        <div class="surface dark">
+          <div class="lockup">
+            <svg width="34" height="34" viewBox="0 0 64 64" fill="none">
+              <path class="c5-bl" d="M22 14H15C13.3 14 12 15.3 12 17V47C12 48.7 13.3 50 15 50H22" stroke="#14b8a6" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path class="c5-br" d="M42 14H49C50.7 14 52 15.3 52 17V47C52 48.7 50.7 50 49 50H42" stroke="#14b8a6" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <polygon points="32,22 41,32 32,42 23,32" fill="#14b8a6"/>
+            </svg>
+            <span class="wordmark"><span class="seber">SEBER</span><span class="ai">AI</span></span>
+          </div>
+          <span class="surface-label">Dark Navbar (No BG)</span>
+        </div>
+        <div class="surface avatar">
+          <div class="tg-circle">
+            <svg width="38" height="38" viewBox="0 0 64 64" fill="none">
+              <path d="M22 14H15C13.3 14 12 15.3 12 17V47C12 48.7 13.3 50 15 50H22" stroke="#FFFFFF" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M42 14H49C50.7 14 52 15.3 52 17V47C52 48.7 50.7 50 49 50H42" stroke="#FFFFFF" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <polygon points="32,22 41,32 32,42 23,32" fill="#FFFFFF"/>
+            </svg>
+          </div>
+          <span class="surface-label">Telegram Avatar</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

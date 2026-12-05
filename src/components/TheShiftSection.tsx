@@ -18,11 +18,11 @@ export const TheShiftSection: React.FC = () => {
       </div>
 
       <div className="mt-8 sm:mt-12 grid gap-6 md:grid-cols-2">
-        {/* Without ELI Card */}
+        {/* Without Seber AI Card */}
         <div className="rounded-3xl border border-border bg-card p-5 sm:p-6 md:p-8 shadow-sm">
           <div className="flex items-center justify-between pb-4 border-b">
             <span className="text-sm font-semibold text-muted-foreground">
-              Without ELI
+              Without Seber AI
             </span>
             <span className="text-xs px-2.5 py-1 rounded-full bg-muted text-muted-foreground font-medium">
               Current Reality
@@ -57,11 +57,11 @@ export const TheShiftSection: React.FC = () => {
           </ul>
         </div>
 
-        {/* With ELI Card */}
+        {/* With Seber AI Card */}
         <div className="bg-brand-gradient rounded-3xl p-5 sm:p-6 md:p-8 shadow-sm border border-brand/20">
           <div className="flex items-center justify-between pb-4 border-b border-brand/20">
             <span className="text-sm font-semibold text-brand">
-              With ELI
+              With Seber AI
             </span>
             <span className="text-xs px-2.5 py-1 rounded-full bg-brand/10 text-brand font-medium">
               Statutory Intelligence

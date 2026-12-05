@@ -11,20 +11,20 @@ export const FaqSection: React.FC = () => {
 
   const faqs = [
     {
-      q: "Is ELI legal advice?",
-      a: "No. ELI is a legal research assistant for legal professionals. It cuts down research time by locating controlling articles and citations, but legal strategy, interpretation, and court appearances remain entirely with the advocate.",
+      q: "Is Seber AI legal advice?",
+      a: "No. Seber AI is a legal research assistant for legal professionals. It cuts down research time by locating controlling articles and citations, but legal strategy, interpretation, and court appearances remain entirely with the advocate.",
     },
     {
-      q: "Where does ELI's information come from?",
-      a: "Every answer comes directly from verified Federal Negarit Gazetta proclamations and codes. ELI does not pull unverified data from general websites or forums.",
+      q: "Where does Seber AI's information come from?",
+      a: "Every answer comes directly from verified Federal Negarit Gazetta proclamations and codes. Seber AI does not pull unverified data from general websites or forums.",
     },
     {
       q: "Which Ethiopian laws are currently included?",
       a: "Phase 1 includes 17 landmark modern enactments (1,782+ articles), including the 2021 Commercial Code, Civil Code, Labor Proclamation, Arbitration Proclamation, Tax Administration, and Federal Courts Proclamation.",
     },
     {
-      q: "How does ELI handle Amharic vs English differences?",
-      a: "Under Article 106 of the FDRE Constitution, the Amharic text controls in case of conflict. ELI displays both the controlling Amharic text and official English side-by-side so you can cross-verify immediately.",
+      q: "How does Seber AI handle Amharic vs English differences?",
+      a: "Under Article 106 of the FDRE Constitution, the Amharic text controls in case of conflict. Seber AI displays both the controlling Amharic text and official English side-by-side so you can cross-verify immediately.",
     },
     {
       q: "When will Federal Supreme Court Cassation judgments be added?",
@@ -50,7 +50,7 @@ export const FaqSection: React.FC = () => {
           Frequently asked questions
         </h2>
         <p className="text-muted-foreground mt-3 text-pretty text-sm sm:text-base leading-relaxed">
-          Clear answers about how ELI works and how it supports your legal practice.
+          Clear answers about how Seber AI works and how it supports your legal practice.
         </p>
       </div>
 

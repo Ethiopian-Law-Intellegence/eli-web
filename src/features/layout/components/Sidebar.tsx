@@ -22,6 +22,7 @@ import {
   type ResearchSessionSummary,
 } from "@/lib/eli-api";
 import { useAuth } from "@/features/auth/context/AuthContext";
+import { SeberLogo } from "@/components/SeberLogo";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   DropdownMenu,
@@ -140,37 +141,9 @@ export function Sidebar({
             <Link
               href="/research"
               onClick={onNavigate}
-              className="flex items-center gap-2.5"
+              className="flex items-center"
             >
-              <svg
-                className="size-[22px] shrink-0 text-[#0d9488]"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M12 2L3 7v10l9 5 9-5V7l-9-5z" />
-                <path d="M12 22V12" />
-                <path d="M21 7l-9 5" />
-                <path d="M3 7l9 5" />
-                <circle
-                  cx="12"
-                  cy="12"
-                  r="2.5"
-                  fill={isLight ? "#f8f9fa" : "#101214"}
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                />
-              </svg>
-              <span
-                className={`text-[19px] font-semibold tracking-tight leading-none ${
-                  isLight ? "text-[#111827]" : "text-white"
-                }`}
-              >
-                ELI
-              </span>
+              <SeberLogo size={26} showWordmark theme={isLight ? "light" : "dark"} />
             </Link>
             <button
               type="button"
@@ -187,36 +160,8 @@ export function Sidebar({
           </div>
         ) : (
           <div className="flex items-center px-3.5 pt-3.5 pb-1.5 shrink-0">
-            <Link href="/" className="flex items-center gap-2.5 overflow-hidden">
-              <svg
-                className="size-[24px] shrink-0 text-[#0d9488]"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M12 2L3 7v10l9 5 9-5V7l-9-5z" />
-                <path d="M12 22V12" />
-                <path d="M21 7l-9 5" />
-                <path d="M3 7l9 5" />
-                <circle
-                  cx="12"
-                  cy="12"
-                  r="2.5"
-                  fill={isLight ? "#f8f9fa" : "#101214"}
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                />
-              </svg>
-              <span
-                className={`text-[19px] font-semibold tracking-tight leading-none ${
-                  isLight ? "text-[#111827]" : "text-white"
-                }`}
-              >
-                ELI
-              </span>
+            <Link href="/" className="flex items-center overflow-hidden">
+              <SeberLogo size={26} showWordmark theme={isLight ? "light" : "dark"} />
             </Link>
           </div>
         )}
@@ -544,30 +489,15 @@ export function Sidebar({
                     onNavigate?.();
                     openLoginModal();
                   }}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#0d9488] text-white text-[13.5px] font-medium cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-[#0d9488] text-white text-[13.5px] font-medium cursor-pointer"
                 >
                   <Send className="size-3.5" />
                   <span>Sign in with Telegram</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onNavigate?.();
-                    router.push("/settings");
-                  }}
-                  aria-label="Settings"
-                  className={`p-2 rounded-lg cursor-pointer ${
-                    isLight
-                      ? "text-[#4b5563] hover:bg-[#e5e7eb]"
-                      : "text-[#9ca3af] hover:bg-[#1f2124]"
-                  }`}
-                >
-                  <Settings className="size-4" />
-                </button>
               </div>
             )}
           </div>
-        ) : (
+        ) : authenticated ? (
           <>
             <div
               className={`mx-3 mb-1.5 border-t ${
@@ -584,7 +514,7 @@ export function Sidebar({
               </Link>
             </div>
           </>
-        )}
+        ) : null}
       </div>
     </aside>
   );

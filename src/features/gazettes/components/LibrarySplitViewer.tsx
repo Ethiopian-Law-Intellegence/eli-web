@@ -213,7 +213,7 @@ export function LibrarySplitViewer({
               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[12px] font-medium text-[#0d9488] hover:bg-[#0d9488]/10 cursor-pointer transition-colors"
             >
               <Sparkles className="size-3.5" />
-              <span>Ask ELI</span>
+              <span>Ask Seber AI</span>
             </button>
           )}
           <button
@@ -241,24 +241,10 @@ export function LibrarySplitViewer({
       >
         <div className="flex items-center gap-1">
           {pdfUrl && (
-            <button
-              type="button"
-              onClick={() => setActiveTab("pdf")}
-              className={tabButtonClass(activeTab === "pdf")}
-            >
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[12.5px] font-medium">
               <FileText className="size-3.5 text-[#0d9488]" />
               <span>Official PDF</span>
-            </button>
-          )}
-          {activePassage && (
-            <button
-              type="button"
-              onClick={() => setActiveTab("text")}
-              className={tabButtonClass(activeTab === "text")}
-            >
-              <BookOpen className="size-3.5 text-[#0d9488]" />
-              <span>Clean Text (Copy)</span>
-            </button>
+            </div>
           )}
         </div>
 

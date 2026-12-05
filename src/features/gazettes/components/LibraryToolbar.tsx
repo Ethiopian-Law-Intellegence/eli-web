@@ -64,10 +64,8 @@ export function LibraryToolbar({
         >
           <BookOpen className="size-4 shrink-0" />
           <span className="truncate">
-            <span className="sm:hidden">Laws ({lawsCount})</span>
-            <span className="hidden sm:inline">
-              Laws &amp; Decisions ({lawsCount})
-            </span>
+            <span className="sm:hidden">Laws</span>
+            <span className="hidden sm:inline">Laws &amp; Decisions</span>
           </span>
         </button>
 
@@ -77,7 +75,7 @@ export function LibraryToolbar({
           className={tabClass(activeTab === "topics")}
         >
           <FolderTree className="size-4 shrink-0" />
-          <span className="truncate">Practice Areas ({topicsCount})</span>
+          <span className="truncate">Practice Areas</span>
         </button>
       </div>
 
@@ -113,7 +111,7 @@ export function LibraryToolbar({
               <SelectGroup>
                 <SelectLabel>Federal</SelectLabel>
                 <SelectItem value="FDRE" className={selectItemClass}>
-                  Federal ({federalCount})
+                  Federal
                 </SelectItem>
               </SelectGroup>
               <SelectSeparator />
@@ -130,7 +128,7 @@ export function LibraryToolbar({
                       className={selectItemClass}
                     >
                       {hasData
-                        ? `${region.label} (${count})`
+                        ? region.label
                         : `${region.label} (Coming soon)`}
                     </SelectItem>
                   );

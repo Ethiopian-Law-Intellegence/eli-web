@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Seber AI — Harvey-Style Editorial Wordmark &amp; Monogram</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --obsidian: #0E0E0F;
+      --paper: #F9F8F5;
+      --emerald: #0B4F43;
+      --border: #E6E4DD;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--paper);
+      color: var(--obsidian);
+      padding: 48px 24px 96px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap { max-width: 1100px; margin: 0 auto; }
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #6B7280;
+      margin-bottom: 10px;
+    }
+    h1 {
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-size: 42px;
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      margin: 0 0 8px;
+    }
+    .sub { font-size: 14.5px; color: #52525B; max-width: 680px; line-height: 1.6; margin: 0 0 44px; }
+
+    .study {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 32px;
+      margin-bottom: 24px;
+    }
+    .study-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+    .study-title { font-size: 15px; font-weight: 600; margin: 0; }
+    .study-note { font-size: 12.5px; color: #71717A; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.4fr 1.4fr 0.7fr 0.7fr;
+      gap: 14px;
+    }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
+
+    .panel {
+      border-radius: 12px;
+      min-height: 148px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+    .panel.light { background: var(--paper); border: 1px solid var(--border); color: var(--obsidian); }
+    .panel.dark { background: var(--obsidian); color: #FFFFFF; }
+    .panel.av-dark { background: #EFECE6; }
+    .panel.av-em { background: #EFECE6; }
+
+    .cap {
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      opacity: 0.5;
+    }
+
+    .wordmark {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+      line-height: 1;
+    }
+    .wordmark .ai-sub {
+      font-family: 'Inter', sans-serif;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      opacity: 0.55;
+      transform: translateY(-2px);
+    }
+
+    /* Monogram squares (like Harvey's iconic H) */
+    .mono {
+      width: 60px;
+      height: 60px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+    .mono.obsidian { background: var(--obsidian); color: #FFFFFF; }
+    .mono.emerald { background: var(--emerald); color: #FFFFFF; }
+    .mono.circle { border-radius: 50%; }
+
+    /* Font families */
+    .f-instrument { font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; font-size: 44px; letter-spacing: -0.02em; }
+    .f-instrument.m { font-size: 42px; }
+
+    .f-newsreader { font-family: 'Newsreader', Georgia, serif; font-weight: 500; font-size: 36px; letter-spacing: -0.03em; }
+    .f-newsreader.m { font-size: 36px; }
+
+    .f-cormorant { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; font-size: 42px; letter-spacing: -0.015em; }
+    .f-cormorant.m { font-size: 40px; }
+
+    .f-playfair { font-family: 'Playfair Display', Georgia, serif; font-weight: 500; font-size: 35px; letter-spacing: -0.025em; }
+    .f-playfair.m { font-size: 35px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="eyebrow">Seber AI · Editorial Trademark Study</div>
+    <h1>Pure Typographic Authority (Harvey AI Direction)</h1>
+    <p class="sub">No geometric icon clutter beside the name — just an unmistakable, high-contrast editorial serif wordmark paired with a single razor-sharp "S" monogram for favicons, app icons, and Telegram avatars.</p>
+
+    <!-- 1. Instrument Serif (Closest to Harvey AI) -->
+    <div class="study">
+      <div class="study-head">
+        <h2 class="study-title">01 · Instrument Serif (Closest to Harvey AI)</h2>
+        <span class="study-note">Tall, sharp, razor-modern editorial luxury · Pure quiet confidence</span>
+      </div>
+      <div class="grid">
+        <div class="panel light">
+          <div class="wordmark"><span class="f-instrument">Seber</span></div>
+          <span class="cap">Wordmark · Light</span>
+        </div>
+        <div class="panel dark">
+          <div class="wordmark"><span class="f-instrument">Seber</span><span class="ai-sub">AI</span></div>
+          <span class="cap">Wordmark + AI · Dark</span>
+        </div>
+        <div class="panel av-dark">
+          <div class="mono obsidian"><span class="f-instrument m">S</span></div>
+          <span class="cap">Obsidian App Icon</span>
+        </div>
+        <div class="panel av-em">
+          <div class="mono emerald circle"><span class="f-instrument m">S</span></div>
+          <span class="cap">Telegram Avatar</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Newsreader (Legal Publishing Authority) -->
+    <div class="study">
+      <div class="study-head">
+        <h2 class="study-title">02 · Newsreader (Legal Press &amp; Courtroom Authority)</h2>
+        <span class="study-note">Balanced, crisp at small sizes, engineered for digital screens</span>
+      </div>
+      <div class="grid">
+        <div class="panel light">
+          <div class="wordmark"><span class="f-newsreader">Seber</span></div>
+          <span class="cap">Wordmark · Light</span>
+        </div>
+        <div class="panel dark">
+          <div class="wordmark"><span class="f-newsreader">Seber</span><span class="ai-sub">AI</span></div>
+          <span class="cap">Wordmark + AI · Dark</span>
+        </div>
+        <div class="panel av-dark">
+          <div class="mono obsidian"><span class="f-newsreader m">S</span></div>
+          <span class="cap">Obsidian App Icon</span>
+        </div>
+        <div class="panel av-em">
+          <div class="mono emerald circle"><span class="f-newsreader m">S</span></div>
+          <span class="cap">Telegram Avatar</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Cormorant Garamond (High-Contrast Prestige) -->
+    <div class="study">
+      <div class="study-head">
+        <h2 class="study-title">03 · Cormorant Garamond (Prestige &amp; Heritage)</h2>
+        <span class="study-note">Sculptural high-contrast strokes · Feels like a 100-year institution</span>
+      </div>
+      <div class="grid">
+        <div class="panel light">
+          <div class="wordmark"><span class="f-cormorant">Seber</span></div>
+          <span class="cap">Wordmark · Light</span>
+        </div>
+        <div class="panel dark">
+          <div class="wordmark"><span class="f-cormorant">Seber</span><span class="ai-sub">AI</span></div>
+          <span class="cap">Wordmark + AI · Dark</span>
+        </div>
+        <div class="panel av-dark">
+          <div class="mono obsidian"><span class="f-cormorant m">S</span></div>
+          <span class="cap">Obsidian App Icon</span>
+        </div>
+        <div class="panel av-em">
+          <div class="mono emerald circle"><span class="f-cormorant m">S</span></div>
+          <span class="cap">Telegram Avatar</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Playfair Display (Bold Editorial) -->
+    <div class="study">
+      <div class="study-head">
+        <h2 class="study-title">04 · Playfair Display (Bold Modern Editorial)</h2>
+        <span class="study-note">Strong presence in navbars and mobile headers</span>
+      </div>
+      <div class="grid">
+        <div class="panel light">
+          <div class="wordmark"><span class="f-playfair">Seber</span></div>
+          <span class="cap">Wordmark · Light</span>
+        </div>
+        <div class="panel dark">
+          <div class="wordmark"><span class="f-playfair">Seber</span><span class="ai-sub">AI</span></div>
+          <span class="cap">Wordmark + AI · Dark</span>
+        </div>
+        <div class="panel av-dark">
+          <div class="mono obsidian"><span class="f-playfair m">S</span></div>
+          <span class="cap">Obsidian App Icon</span>
+        </div>
+        <div class="panel av-em">
+          <div class="mono emerald circle"><span class="f-playfair m">S</span></div>
+          <span class="cap">Telegram Avatar</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

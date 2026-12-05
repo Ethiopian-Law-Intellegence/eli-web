@@ -13,6 +13,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useAuth } from "@/features/auth/context/AuthContext";
+import { SeberLogo } from "@/components/SeberLogo";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,7 +32,7 @@ interface HeaderProps {
 
 export function Header({
   resolvedTheme = "light",
-  mobileTitle = "ELI",
+  mobileTitle = "Seber AI",
   onOpenMobileMenu,
   onOpenSearch,
 }: HeaderProps) {
@@ -71,37 +72,17 @@ export function Header({
           </button>
         )}
         <div className="flex items-center gap-2 min-w-0">
-          {mobileTitle === "ELI" && (
-            <svg
-              className="size-[20px] shrink-0 text-[#0d9488]"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+          {mobileTitle === "Seber AI" || mobileTitle === "ELI" ? (
+            <SeberLogo size={22} showWordmark theme={isLight ? "light" : "dark"} />
+          ) : (
+            <span
+              className={`text-[15.5px] font-semibold tracking-tight truncate ${
+                isLight ? "text-[#111827]" : "text-[#e6edf3]"
+              }`}
             >
-              <path d="M12 2L3 7v10l9 5 9-5V7l-9-5z" />
-              <path d="M12 22V12" />
-              <path d="M21 7l-9 5" />
-              <path d="M3 7l9 5" />
-              <circle
-                cx="12"
-                cy="12"
-                r="2.5"
-                fill={isLight ? "#ffffff" : "#101214"}
-                stroke="currentColor"
-                strokeWidth="1.5"
-              />
-            </svg>
+              {mobileTitle}
+            </span>
           )}
-          <span
-            className={`text-[15.5px] font-semibold tracking-tight truncate ${
-              isLight ? "text-[#111827]" : "text-[#e6edf3]"
-            }`}
-          >
-            {mobileTitle}
-          </span>
         </div>
       </div>
 

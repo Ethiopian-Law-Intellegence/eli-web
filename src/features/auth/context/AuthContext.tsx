@@ -11,11 +11,11 @@ import React, {
 import { useRouter } from "next/navigation";
 import {
   ExternalLink,
-  Loader2,
   Send,
   ShieldCheck,
   X,
 } from "lucide-react";
+import { SeberLoader } from "@/components/SeberLogo";
 import {
   fetchAuthMe,
   initTelegramLogin,
@@ -281,7 +281,7 @@ export function AuthProvider({
                 </div>
                 <div>
                   <h2 className="text-[16.5px] font-semibold leading-tight">
-                    Continue to ELI
+                    Continue to Seber AI
                   </h2>
                   <p
                     className={`text-[12.5px] mt-0.5 ${
@@ -321,7 +321,7 @@ export function AuthProvider({
             <div className="mt-5 space-y-3">
               {initializing ? (
                 <div className="flex items-center justify-center gap-2 py-4 text-sm text-[#64748b]">
-                  <Loader2 className="size-4 animate-spin text-[#0d9488]" />
+                  <SeberLoader size={16} className="text-[#1C2429] dark:text-white" />
                   <span>Preparing sign-in...</span>
                 </div>
               ) : challenge ? (
