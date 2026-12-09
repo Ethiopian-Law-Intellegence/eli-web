@@ -15,6 +15,7 @@ import {
   Zap,
 } from "lucide-react";
 import type { CorpusDocumentItem, ResearchMode } from "@/lib/eli-api";
+import { MAX_QUERY_LENGTH } from "@/lib/api/research";
 import { LawPickerCommand } from "./LawPickerCommand";
 
 interface ResearchInputBoxProps {
@@ -92,11 +93,15 @@ export function ResearchInputBox({
   };
 
   const handleTextChange = (nextVal: string) => {
-    onChange(nextVal);
+    const clamped =
+      nextVal.length > MAX_QUERY_LENGTH
+        ? nextVal.slice(0, MAX_QUERY_LENGTH)
+        : nextVal;
+    onChange(clamped);
     if (
       onAttachedDocsChange &&
-      nextVal.length > value.length &&
-      (nextVal === "@" || /\s@$/.test(nextVal))
+      clamped.length > value.length &&
+      (clamped === "@" || /\s@$/.test(clamped))
     ) {
       triggeredByAtRef.current = true;
       setLawPickerOpen(true);
@@ -173,6 +178,7 @@ export function ResearchInputBox({
         <textarea
           rows={2}
           value={value}
+          maxLength={MAX_QUERY_LENGTH}
           onChange={(e) => handleTextChange(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
@@ -317,8 +323,22 @@ export function ResearchInputBox({
             )}
           </div>
 
-          {/* Right: Send or Stop Button */}
+          {/* Right: Character Counter (near cap) + Send or Stop Button */}
           <div className="flex items-center gap-2">
+            {value.length >= Math.floor(MAX_QUERY_LENGTH * 0.85) && (
+              <span
+                className={`text-[11px] font-medium tabular-nums ${
+                  value.length >= MAX_QUERY_LENGTH
+                    ? "text-amber-600 dark:text-amber-400"
+                    : isLight
+                    ? "text-[#64748b]"
+                    : "text-[#8b949e]"
+                }`}
+                title={`Maximum ${MAX_QUERY_LENGTH.toLocaleString()} characters`}
+              >
+                {value.length.toLocaleString()} / {MAX_QUERY_LENGTH.toLocaleString()}
+              </span>
+            )}
             {isStreaming && onStop ? (
               <button
                 type="button"
@@ -339,7 +359,7 @@ export function ResearchInputBox({
                 onClick={onSubmit}
                 disabled={!value.trim() || disabled}
                 aria-label="Submit message"
-                className={`size-9 sm:size-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
+                className={`size-9 sm:size-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
                   value.trim() && !disabled
                     ? "bg-[#0d9488] text-white hover:bg-[#0f766e]"
                     : isLight
@@ -356,11 +376,12 @@ export function ResearchInputBox({
 
       {/* Legal Disclaimer */}
       <p
-        className={`mt-2 text-center text-[11px] ${
-          isLight ? "text-[#94a3b8]" : "text-[#555d68]"
+        className={`mt-2.5 px-2 text-center text-[11.5px] leading-relaxed ${
+          isLight ? "text-[#94a3b8]" : "text-[#636b76]"
         }`}
       >
-        Seber AI can make mistakes. Verify citations.
+        Seber AI is AI and can make mistakes. Please verify legal advice with a
+        qualified advocate.
       </p>
     </div>
   );

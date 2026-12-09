@@ -254,6 +254,8 @@ export function LiveResearchView({
       />
 
       {/* Live SSE Pipeline Progress */}
+      {/* Research Progress / Authority Status Header (hidden on pure request errors) */}
+      {!(error && !isStreaming && !answer && passages.length === 0) && (
       <div className="space-y-2">
         <div className="flex items-center gap-2.5">
           <div
@@ -359,8 +361,9 @@ export function LiveResearchView({
           </div>
         )}
       </div>
+      )}
 
-      {/* Error Banner (Clean Lawyer-Facing Message + Retry Button) */}
+      {/* Error Banner (Clean User-Facing Message + Retry Button) */}
       {error && (
         <div
           className={`ml-0 sm:ml-9 rounded-xl border px-3.5 sm:px-4 py-3 text-sm flex items-start justify-between gap-3 ${
@@ -372,12 +375,18 @@ export function LiveResearchView({
           <div className="flex items-start gap-2.5 min-w-0">
             <AlertTriangle className="size-4 shrink-0 mt-0.5 text-amber-500" />
             <div>
-              <p className="font-semibold">Temporarily unavailable</p>
+              <p className="font-semibold">
+                {/character limit|shorten|sign in|session/i.test(error)
+                  ? "Could not complete request"
+                  : "Temporarily unavailable"}
+              </p>
               <p className="text-xs mt-0.5 opacity-90">
-                {/503|UNAVAILABLE|All chat models failed|RESOURCE_EXHAUSTED|429|timeout/i.test(
+                {/503|UNAVAILABLE|All chat models failed|RESOURCE_EXHAUSTED|429|timeout|Failed to fetch|NetworkError/i.test(
                   error
                 )
                   ? "Seber AI is experiencing high demand right now. Please try again in a few seconds."
+                  : /ELI API error|\{"detail":/i.test(error)
+                  ? "Something went wrong while processing your request. Please try again."
                   : error}
               </p>
             </div>
@@ -402,7 +411,7 @@ export function LiveResearchView({
       {/* Abstention Warning */}
       {answer?.abstained && (
         <div
-          className={`ml-0 sm:ml-9 rounded-xl border px-3.5 sm:px-4 py-3 text-sm flex items-start gap-2.5 ${
+          className={`ml-0 sm:ml-9 rounded-xl border px-3.5 sm:px-4 py-2.5 text-sm flex items-start gap-2.5 ${
             isLight
               ? "border-amber-200 bg-amber-50 text-amber-900"
               : "border-amber-900 bg-amber-950/40 text-amber-200"
@@ -410,10 +419,10 @@ export function LiveResearchView({
         >
           <AlertTriangle className="size-4 shrink-0 mt-0.5" />
           <div>
-            <p className="font-semibold">
-              Insufficient Verified Ethiopian Legal Authority
+            <p className="font-semibold text-[13.5px]">
+              Limited Legal Sources Found
             </p>
-            {answer.abstention_reason && (
+            {answer.abstention_reason && !answer.answer_markdown?.trim() && (
               <p className="text-xs mt-1 opacity-90">
                 {answer.abstention_reason}
               </p>

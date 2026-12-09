@@ -119,7 +119,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
             aria-label="Navigation menu"
             className="fixed inset-0 z-50 flex md:hidden"
           >
-            <div className="relative z-10 flex w-[86vw] max-w-[320px] h-full shadow-2xl">
+            <div className="relative z-10 flex w-[76vw] max-w-[296px] h-full shadow-2xl">
               <Sidebar
                 onCloseDrawer={() => setMobileMenuOpen(false)}
                 onNavigate={() => setMobileMenuOpen(false)}
@@ -136,7 +136,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
               type="button"
               aria-label="Close navigation menu"
               onClick={() => setMobileMenuOpen(false)}
-              className="flex-1 bg-black/45 backdrop-blur-[1.5px] cursor-pointer"
+              className="flex-1 bg-black/55 backdrop-blur-[4px] cursor-pointer"
             />
           </div>
         )}

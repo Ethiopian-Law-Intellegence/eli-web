@@ -4,12 +4,12 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  ChevronLeft,
   Search,
   Library,
   Plus,
+  Scale,
   Settings,
-  X,
-  LogOut,
   Send,
   MoreHorizontal,
   Pin,
@@ -59,7 +59,7 @@ export function Sidebar({
 }: SidebarProps) {
   const isLight = resolvedTheme === "light";
   const router = useRouter();
-  const { user, authenticated, loading: authLoading, openLoginModal, logout } =
+  const { user, authenticated, loading: authLoading, openLoginModal } =
     useAuth();
 
   const [renamingId, setRenamingId] = useState<string | null>(null);
@@ -137,7 +137,7 @@ export function Sidebar({
       <div className="flex flex-col min-h-0 flex-1 overflow-hidden">
         {/* 1. Header */}
         {isMobileDrawer ? (
-          <div className="flex items-center justify-between px-4 pt-4 pb-2.5 shrink-0">
+          <div className="flex items-center justify-between px-4 pt-4 pb-3 shrink-0">
             <Link
               href="/research"
               onClick={onNavigate}
@@ -149,13 +149,13 @@ export function Sidebar({
               type="button"
               onClick={onCloseDrawer}
               aria-label="Close navigation menu"
-              className={`p-2 -mr-1 rounded-lg transition-colors cursor-pointer ${
+              className={`size-8 inline-flex items-center justify-center -mr-1 rounded-lg transition-colors cursor-pointer ${
                 isLight
                   ? "text-[#4b5563] hover:bg-[#e5e7eb] hover:text-[#111827]"
-                  : "text-[#9ca3af] hover:bg-[#1f2124] hover:text-white"
+                  : "text-[#8b949e] hover:bg-[#1f2124] hover:text-white"
               }`}
             >
-              <X className="size-5" />
+              <ChevronLeft className="size-4" />
             </button>
           </div>
         ) : (
@@ -166,9 +166,9 @@ export function Sidebar({
           </div>
         )}
 
-        {/* 2. Top Navigation Menu (Claude pattern: + New, Search, Library) */}
+        {/* 2. Top Navigation Menu (New Research, Research, Search, Library) */}
         <nav
-          className={`space-y-1 shrink-0 pt-2 ${
+          className={`space-y-1 shrink-0 pt-1.5 ${
             isMobileDrawer ? "px-3" : "px-2.5"
           }`}
         >
@@ -181,7 +181,16 @@ export function Sidebar({
             className={navItemClass(false)}
           >
             <Plus className="size-[18px] shrink-0" />
-            <span>New</span>
+            <span>New Research</span>
+          </Link>
+
+          <Link
+            href="/research"
+            onClick={onNavigate}
+            className={navItemClass(currentTab === "search" && !activeSessionId)}
+          >
+            <Scale className="size-[18px] shrink-0" />
+            <span>Research</span>
           </Link>
 
           <button
@@ -426,8 +435,23 @@ export function Sidebar({
                   }}
                   className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
                 >
-                  <span className="size-8 rounded-full bg-[#0d9488] text-white text-[12px] font-semibold inline-flex items-center justify-center shrink-0">
-                    {initials || "U"}
+                  <span
+                    className={`size-9 rounded-full overflow-hidden text-[12px] font-semibold inline-flex items-center justify-center shrink-0 ${
+                      isLight
+                        ? "bg-[#e5e7eb] text-[#111827]"
+                        : "bg-[#1f2227] text-[#e6edf3]"
+                    }`}
+                  >
+                    {user.avatar_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={user.avatar_url}
+                        alt={user.full_name}
+                        className="size-full object-cover"
+                      />
+                    ) : (
+                      initials || "U"
+                    )}
                   </span>
                   <div className="min-w-0">
                     <p
@@ -438,48 +462,32 @@ export function Sidebar({
                       {user.full_name}
                     </p>
                     <p
-                      className={`text-[11.5px] truncate ${
+                      className={`text-[12px] truncate ${
                         isLight ? "text-[#64748b]" : "text-[#8b949e]"
                       }`}
                     >
-                      {user.telegram_username
-                        ? `@${user.telegram_username}`
-                        : "Signed in"}
+                      {user.email ||
+                        (user.telegram_username
+                          ? `@${user.telegram_username}`
+                          : "Signed in")}
                     </p>
                   </div>
                 </button>
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onNavigate?.();
-                      router.push("/settings/accounts");
-                    }}
-                    aria-label="Settings"
-                    className={`p-2 rounded-lg cursor-pointer ${
-                      isLight
-                        ? "text-[#4b5563] hover:bg-[#e5e7eb]"
-                        : "text-[#9ca3af] hover:bg-[#1f2124]"
-                    }`}
-                  >
-                    <Settings className="size-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onNavigate?.();
-                      logout();
-                    }}
-                    aria-label="Sign out"
-                    className={`p-2 rounded-lg cursor-pointer ${
-                      isLight
-                        ? "text-[#dc2626] hover:bg-[#fef2f2]"
-                        : "text-[#f87171] hover:bg-[#2a1618]"
-                    }`}
-                  >
-                    <LogOut className="size-4" />
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onNavigate?.();
+                    router.push("/settings/accounts");
+                  }}
+                  aria-label="Settings"
+                  className={`p-2 rounded-lg transition-colors cursor-pointer shrink-0 ${
+                    isLight
+                      ? "text-[#4b5563] hover:bg-[#e5e7eb] hover:text-[#111827]"
+                      : "text-[#8b949e] hover:bg-[#1f2124] hover:text-white"
+                  }`}
+                >
+                  <Settings className="size-[18px]" />
+                </button>
               </>
             ) : (
               <div className="flex items-center justify-between w-full gap-2">
@@ -497,24 +505,61 @@ export function Sidebar({
               </div>
             )}
           </div>
-        ) : authenticated ? (
+        ) : (
           <>
+            {authenticated && (
+              <>
+                <div
+                  className={`mx-3 mb-1.5 border-t ${
+                    isLight ? "border-[#eaecf0]" : "border-[#1f2227]"
+                  }`}
+                />
+                <div className="px-2.5 pb-1.5 pt-1">
+                  <Link
+                    href="/settings"
+                    className={navItemClass(currentTab === "settings")}
+                  >
+                    <Settings className="size-[18px] shrink-0" />
+                    <span>Settings</span>
+                  </Link>
+                </div>
+              </>
+            )}
             <div
-              className={`mx-3 mb-1.5 border-t ${
-                isLight ? "border-[#eaecf0]" : "border-[#1f2227]"
+              className={`px-4 pb-3 pt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] ${
+                isLight ? "text-[#94a3b8]" : "text-[#636b76]"
               }`}
-            />
-            <div className="px-2.5 pb-3 pt-1">
+            >
               <Link
-                href="/settings"
-                className={navItemClass(currentTab === "settings")}
+                href="/about"
+                className={isLight ? "hover:text-[#475569]" : "hover:text-[#9ca3af]"}
               >
-                <Settings className="size-[18px] shrink-0" />
-                <span>Settings</span>
+                About
+              </Link>
+              <span>·</span>
+              <Link
+                href="/privacy"
+                className={isLight ? "hover:text-[#475569]" : "hover:text-[#9ca3af]"}
+              >
+                Privacy
+              </Link>
+              <span>·</span>
+              <Link
+                href="/terms"
+                className={isLight ? "hover:text-[#475569]" : "hover:text-[#9ca3af]"}
+              >
+                Terms
+              </Link>
+              <span>·</span>
+              <Link
+                href="/contact"
+                className={isLight ? "hover:text-[#475569]" : "hover:text-[#9ca3af]"}
+              >
+                Contact
               </Link>
             </div>
           </>
-        ) : null}
+        )}
       </div>
     </aside>
   );

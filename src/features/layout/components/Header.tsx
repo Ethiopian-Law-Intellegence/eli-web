@@ -1,19 +1,15 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   LogOut,
-  PanelLeft,
-  Plus,
-  Search,
+  Menu,
   Send,
   Settings,
   ShieldCheck,
 } from "lucide-react";
 import { useAuth } from "@/features/auth/context/AuthContext";
-import { SeberLogo } from "@/components/SeberLogo";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -34,7 +30,6 @@ export function Header({
   resolvedTheme = "light",
   mobileTitle = "Seber AI",
   onOpenMobileMenu,
-  onOpenSearch,
 }: HeaderProps) {
   const isLight = resolvedTheme === "light";
   const router = useRouter();
@@ -47,76 +42,46 @@ export function Header({
     .map((part) => part[0]?.toUpperCase() || "")
     .join("");
 
+  const showMobileTitle =
+    mobileTitle && mobileTitle !== "Seber AI" && mobileTitle !== "ELI";
+
   return (
     <header
-      className={`flex items-center justify-between md:justify-end h-13 md:h-auto px-3 sm:px-7 md:py-3.5 shrink-0 relative z-30 border-b md:border-b-0 ${
+      className={`flex items-center justify-between md:justify-end h-14 md:h-auto px-4 sm:px-7 md:py-3.5 shrink-0 relative z-30 ${
         isLight
-          ? "bg-white/95 backdrop-blur-sm border-[#eaecf0]"
-          : "bg-[#101214]/95 backdrop-blur-sm border-[#1f2227]"
+          ? "bg-white/95 backdrop-blur-sm"
+          : "bg-[#101214]/95 backdrop-blur-sm"
       }`}
     >
-      {/* Mobile Bar: [Menu] [Brand / Thread Title] [Search] [New +] */}
-      <div className="flex items-center gap-2 min-w-0 flex-1 md:hidden">
+      {/* Mobile Left: Clean Hamburger Menu (+ subtle title only on inner pages) */}
+      <div className="flex items-center gap-2.5 min-w-0 flex-1 md:hidden">
         {onOpenMobileMenu && (
           <button
             type="button"
             onClick={onOpenMobileMenu}
             aria-label="Open navigation menu"
-            className={`size-9 inline-flex items-center justify-center -ml-1 rounded-xl transition-colors cursor-pointer shrink-0 ${
+            className={`size-9 inline-flex items-center justify-center -ml-1.5 rounded-xl transition-colors cursor-pointer shrink-0 ${
               isLight
                 ? "text-[#374151] active:bg-[#f3f4f6] hover:bg-[#f3f4f6]"
                 : "text-[#9ca3af] active:bg-[#1f2124] hover:bg-[#1f2124]"
             }`}
           >
-            <PanelLeft className="size-5" />
+            <Menu className="size-5" strokeWidth={1.75} />
           </button>
         )}
-        <div className="flex items-center gap-2 min-w-0">
-          {mobileTitle === "Seber AI" || mobileTitle === "ELI" ? (
-            <SeberLogo size={22} showWordmark theme={isLight ? "light" : "dark"} />
-          ) : (
-            <span
-              className={`text-[15.5px] font-semibold tracking-tight truncate ${
-                isLight ? "text-[#111827]" : "text-[#e6edf3]"
-              }`}
-            >
-              {mobileTitle}
-            </span>
-          )}
-        </div>
-      </div>
-
-      {/* Mobile Right Actions: Quick Search + New Research */}
-      <div className="flex items-center gap-0.5 md:hidden shrink-0">
-        {onOpenSearch && (
-          <button
-            type="button"
-            onClick={onOpenSearch}
-            aria-label="Search research"
-            className={`size-9 inline-flex items-center justify-center rounded-xl transition-colors cursor-pointer ${
-              isLight
-                ? "text-[#374151] active:bg-[#f3f4f6] hover:bg-[#f3f4f6]"
-                : "text-[#9ca3af] active:bg-[#1f2124] hover:bg-[#1f2124]"
+        {showMobileTitle && (
+          <span
+            className={`text-[15px] font-medium tracking-tight truncate ${
+              isLight ? "text-[#111827]" : "text-[#e6edf3]"
             }`}
           >
-            <Search className="size-[19px]" />
-          </button>
+            {mobileTitle}
+          </span>
         )}
-        <Link
-          href="/research"
-          aria-label="New research"
-          className={`size-9 inline-flex items-center justify-center rounded-xl transition-colors ${
-            isLight
-              ? "text-[#374151] active:bg-[#f3f4f6] hover:bg-[#f3f4f6]"
-              : "text-[#9ca3af] active:bg-[#1f2124] hover:bg-[#1f2124]"
-          }`}
-        >
-          <Plus className="size-5" />
-        </Link>
       </div>
 
-      {/* Desktop Right: Account Avatar Dropdown / Sign In */}
-      <div className="hidden md:flex items-center gap-2.5">
+      {/* Right (Mobile & Desktop): Profile Avatar Dropdown / Sign In only (no credit or notification icons) */}
+      <div className="flex items-center gap-2.5 shrink-0">
         {!loading &&
           (authenticated && user ? (
             <DropdownMenu>
@@ -124,13 +89,22 @@ export function Header({
                 <button
                   type="button"
                   aria-label="Account menu"
-                  className={`size-9 rounded-full bg-[#0d9488] hover:bg-[#0f766e] text-white text-[13px] font-semibold inline-flex items-center justify-center transition-all cursor-pointer ring-2 ring-transparent focus:outline-none ${
+                  className={`size-9 rounded-full overflow-hidden bg-[#0d9488] hover:bg-[#0f766e] text-white text-[13px] font-semibold inline-flex items-center justify-center transition-all cursor-pointer ring-2 ring-transparent focus:outline-none ${
                     isLight
                       ? "hover:ring-[#0d9488]/25"
                       : "hover:ring-[#2dd4bf]/30"
                   }`}
                 >
-                  {initials || "U"}
+                  {user.avatar_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={user.avatar_url}
+                      alt={user.full_name}
+                      className="size-full object-cover"
+                    />
+                  ) : (
+                    initials || "U"
+                  )}
                 </button>
               </DropdownMenuTrigger>
 
@@ -203,10 +177,11 @@ export function Header({
             <button
               type="button"
               onClick={() => openLoginModal()}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#229ED9] hover:bg-[#1e8cc2] text-white px-3.5 py-1.5 text-[12.5px] font-medium transition-colors cursor-pointer shadow-xs"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#229ED9] hover:bg-[#1e8cc2] text-white px-3 sm:px-3.5 py-1.5 text-[12px] sm:text-[12.5px] font-medium transition-colors cursor-pointer shadow-xs"
             >
               <Send className="size-3.5" />
-              <span>Continue with Telegram</span>
+              <span className="sm:hidden">Sign in</span>
+              <span className="hidden sm:inline">Continue with Telegram</span>
             </button>
           ))}
       </div>

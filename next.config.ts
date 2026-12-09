@@ -1,7 +1,16 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  allowedDevOrigins: ["127.0.0.1", "localhost"],
+  allowedDevOrigins: [
+    "127.0.0.1",
+    "localhost",
+    "192.168.0.106",
+    "192.168.*.*",
+    "10.*.*.*",
+    "*.local",
+    "*.ngrok-free.app",
+    "*.trycloudflare.com",
+  ],
   async rewrites() {
     const backendOrigin = (
       process.env.ELI_BACKEND_ORIGIN ||

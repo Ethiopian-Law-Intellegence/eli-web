@@ -9,21 +9,18 @@ import React, {
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
-import {
-  ExternalLink,
-  Send,
-  ShieldCheck,
-  X,
-} from "lucide-react";
-import { SeberLoader } from "@/components/SeberLogo";
+import { SignInModal } from "@/features/auth/components/SignInModal";
 import {
   fetchAuthMe,
   initTelegramLogin,
   logoutAuth,
   pollTelegramLoginStatus,
+  saveUserPhoneNumber,
   updateUserPreferences,
+  verifyTelegramWidgetLogin,
   type AuthenticatedUser,
   type TelegramInitResponse,
+  type TelegramWidgetAuthPayload,
 } from "@/lib/eli-api";
 import {
   getStoredResponseLanguage,
@@ -107,6 +104,11 @@ export function AuthProvider({
   const [challenge, setChallenge] = useState<TelegramInitResponse | null>(null);
   const [challengeError, setChallengeError] = useState<string | null>(null);
   const [initializing, setInitializing] = useState(false);
+  const [loginTab, setLoginTab] = useState<"qr" | "app" | "widget">("qr");
+  const [needsPhoneStep, setNeedsPhoneStep] = useState(false);
+  const [phoneInput, setPhoneInput] = useState("");
+  const [savingPhone, setSavingPhone] = useState(false);
+  const [phoneError, setPhoneError] = useState<string | null>(null);
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const router = useRouter();
@@ -158,12 +160,80 @@ export function AuthProvider({
   }, []);
 
   const closeLoginModal = useCallback(() => {
+    if (needsPhoneStep) return; // Phone number is required to complete sign-in
     stopPolling();
     setModalOpen(false);
     setChallenge(null);
     setChallengeError(null);
     setModalReason(null);
-  }, [stopPolling]);
+  }, [needsPhoneStep, stopPolling]);
+
+  const handleWidgetAuth = useCallback(
+    async (payload: TelegramWidgetAuthPayload) => {
+      stopPolling();
+      setChallengeError(null);
+      try {
+        const guestIds = readGuestSessions();
+        const res = await verifyTelegramWidgetLogin({
+          ...payload,
+          guest_session_ids: guestIds,
+        });
+        if (res.authenticated && res.user) {
+          setUser(res.user);
+          if (typeof window !== "undefined") {
+            window.localStorage.removeItem(GUEST_TURNS_KEY);
+            window.localStorage.removeItem(GUEST_SESSIONS_KEY);
+          }
+          setGuestTurnsUsed(0);
+          window.dispatchEvent(new Event("eli-history-updated"));
+          if (!res.user.phone_number) {
+            setNeedsPhoneStep(true);
+            setPhoneInput("");
+            setPhoneError(null);
+          } else {
+            setModalOpen(false);
+            setChallenge(null);
+          }
+        }
+      } catch (err) {
+        setChallengeError(
+          err instanceof Error ? err.message : "Telegram widget sign-in failed."
+        );
+      }
+    },
+    [stopPolling]
+  );
+
+  const handleSubmitRequiredPhone = useCallback(
+    async (e: React.FormEvent) => {
+      e.preventDefault();
+      const trimmed = phoneInput.trim();
+      if (!trimmed) {
+        setPhoneError("Phone number is required.");
+        return;
+      }
+      setSavingPhone(true);
+      setPhoneError(null);
+      try {
+        const res = await saveUserPhoneNumber(trimmed);
+        if (res.user) {
+          setUser(res.user);
+        }
+        setNeedsPhoneStep(false);
+        setModalOpen(false);
+        setChallenge(null);
+      } catch (err) {
+        setPhoneError(
+          err instanceof Error
+            ? err.message
+            : "Please enter a valid phone number (e.g. +251 9XX XXX XXX)."
+        );
+      } finally {
+        setSavingPhone(false);
+      }
+    },
+    [phoneInput]
+  );
 
   const startChallenge = useCallback(async () => {
     stopPolling();
@@ -207,12 +277,60 @@ export function AuthProvider({
 
   const openLoginModal = useCallback(
     (reason?: string) => {
+      if (typeof window !== "undefined") {
+        setLoginTab(window.innerWidth < 640 ? "app" : "qr");
+      }
       setModalReason(reason ?? null);
       setModalOpen(true);
       startChallenge();
     },
     [startChallenge]
   );
+
+  // Never show QR tab on mobile viewports (< 640px), even when resizing browser/DevTools
+  useEffect(() => {
+    if (!modalOpen || typeof window === "undefined") return;
+    const mq = window.matchMedia("(max-width: 639px)");
+    const syncTab = () => {
+      if (mq.matches) {
+        setLoginTab((prev) => (prev === "qr" ? "app" : prev));
+      }
+    };
+    syncTab();
+    mq.addEventListener("change", syncTab);
+    return () => mq.removeEventListener("change", syncTab);
+  }, [modalOpen]);
+
+  // Immediately re-check Telegram login status when user switches back from the Telegram app
+  useEffect(() => {
+    if (!modalOpen || !challenge || needsPhoneStep) return;
+    const checkNow = async () => {
+      if (document.visibilityState === "hidden") return;
+      try {
+        const st = await pollTelegramLoginStatus(challenge.token);
+        if (st.authenticated && st.user) {
+          stopPolling();
+          setUser(st.user);
+          if (typeof window !== "undefined") {
+            window.localStorage.removeItem(GUEST_TURNS_KEY);
+            window.localStorage.removeItem(GUEST_SESSIONS_KEY);
+          }
+          setGuestTurnsUsed(0);
+          setModalOpen(false);
+          setChallenge(null);
+          window.dispatchEvent(new Event("eli-history-updated"));
+        }
+      } catch {
+        // ignore transient error
+      }
+    };
+    window.addEventListener("focus", checkNow);
+    document.addEventListener("visibilitychange", checkNow);
+    return () => {
+      window.removeEventListener("focus", checkNow);
+      document.removeEventListener("visibilitychange", checkNow);
+    };
+  }, [modalOpen, challenge, needsPhoneStep, stopPolling]);
 
   useEffect(() => () => stopPolling(), [stopPolling]);
 
@@ -262,96 +380,24 @@ export function AuthProvider({
       {children}
 
       {modalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
-          onClick={closeLoginModal}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className={`w-full max-w-[420px] rounded-2xl border p-6 shadow-2xl ${
-              isLight
-                ? "bg-white border-[#e2e8f0] text-[#111827]"
-                : "bg-[#16181a] border-[#272a2e] text-[#e6edf3]"
-            }`}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <div className="size-9 rounded-xl bg-[#0d9488]/15 text-[#0d9488] flex items-center justify-center">
-                  <ShieldCheck className="size-5" />
-                </div>
-                <div>
-                  <h2 className="text-[16.5px] font-semibold leading-tight">
-                    Continue to Seber AI
-                  </h2>
-                  <p
-                    className={`text-[12.5px] mt-0.5 ${
-                      isLight ? "text-[#64748b]" : "text-[#8b949e]"
-                    }`}
-                  >
-                    Private legal research synced across Web & Telegram
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={closeLoginModal}
-                aria-label="Close sign in dialog"
-                className={`p-1.5 rounded-lg cursor-pointer ${
-                  isLight
-                    ? "text-[#64748b] hover:bg-[#f1f5f9]"
-                    : "text-[#8b949e] hover:bg-[#23262b]"
-                }`}
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-
-            {modalReason && (
-              <div
-                className={`mt-4 rounded-xl border px-3.5 py-2.5 text-[12.5px] ${
-                  isLight
-                    ? "bg-teal-50/70 border-teal-200 text-teal-900"
-                    : "bg-teal-950/40 border-teal-900 text-teal-200"
-                }`}
-              >
-                {modalReason}
-              </div>
-            )}
-
-            <div className="mt-5 space-y-3">
-              {initializing ? (
-                <div className="flex items-center justify-center gap-2 py-4 text-sm text-[#64748b]">
-                  <SeberLoader size={16} className="text-[#1C2429] dark:text-white" />
-                  <span>Preparing sign-in...</span>
-                </div>
-              ) : challenge ? (
-                <a
-                  href={challenge.deep_link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#229ED9] hover:bg-[#1e8cc2] text-white font-medium text-[14px] py-2.5 px-4 transition-colors"
-                >
-                  <Send className="size-4" />
-                  <span>Continue with Telegram</span>
-                  <ExternalLink className="size-3.5 opacity-80" />
-                </a>
-              ) : null}
-
-              {challengeError && (
-                <div className="rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700 flex items-center justify-between gap-2">
-                  <span>{challengeError}</span>
-                  <button
-                    type="button"
-                    onClick={startChallenge}
-                    className="underline font-semibold cursor-pointer"
-                  >
-                    Refresh
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
+        <SignInModal
+          isLight={isLight}
+          needsPhoneStep={needsPhoneStep}
+          modalReason={modalReason}
+          initializing={initializing}
+          challenge={challenge}
+          challengeError={challengeError}
+          loginTab={loginTab}
+          setLoginTab={setLoginTab}
+          phoneInput={phoneInput}
+          setPhoneInput={setPhoneInput}
+          savingPhone={savingPhone}
+          phoneError={phoneError}
+          closeLoginModal={closeLoginModal}
+          startChallenge={startChallenge}
+          handleWidgetAuth={handleWidgetAuth}
+          handleSubmitRequiredPhone={handleSubmitRequiredPhone}
+        />
       )}
     </AuthContext.Provider>
   );

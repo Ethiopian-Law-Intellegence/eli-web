@@ -2,8 +2,7 @@
 
 import React, { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDown, Minimize2, Check, Share2 } from "lucide-react";
-import { SeberLoader } from "@/components/SeberLogo";
+import { ArrowDown, Share2 } from "lucide-react";
 import { ShareResearchModal } from "@/features/research/components/ShareResearchModal";
 import { ResearchEmptyState } from "@/features/research/components/ResearchEmptyState";
 import { ResearchInputBox } from "@/features/research/components/ResearchInputBox";
@@ -23,7 +22,6 @@ import {
 } from "@/features/research/components/LiveResearchView";
 import {
   clearPendingNewSession,
-  compactResearchSession,
   consumePendingResearchDraft,
   fetchSessionShare,
   setPendingNewSession,
@@ -143,8 +141,6 @@ export function MultiTurnThreadView({
     () => buildActiveBranch(turns, activeChildByParent),
     [turns, activeChildByParent]
   );
-  const [compacting, setCompacting] = useState(false);
-  const [compactedNotice, setCompactedNotice] = useState<string | null>(null);
   const [selectedEvidence, setSelectedEvidence] =
     useState<SelectedEvidence | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -217,7 +213,6 @@ export function MultiTurnThreadView({
 
       setInputQuery("");
       setAttachedDocs([]);
-      setCompactedNotice(null);
       setTurns((prev) => [...prev, newTurn]);
       setActiveChildByParent((prev) => ({ ...prev, [parentKey]: localId }));
       requestAnimationFrame(() => {
@@ -318,7 +313,7 @@ export function MultiTurnThreadView({
     const params = new URLSearchParams(window.location.search);
     const urlPrompt = (params.get("q") || params.get("prompt") || "").trim();
     if (urlPrompt) {
-      setInputQuery(urlPrompt.slice(0, 2000));
+      setInputQuery(urlPrompt.slice(0, 8000));
     }
 
     const rawLaws = params.get("law") || params.get("laws") || "";
@@ -344,10 +339,10 @@ export function MultiTurnThreadView({
     const trimmed = rawQuery.trim();
     if (!trimmed) return;
 
-    // Try-First guest limit (default 3 free questions before prompting Telegram Login)
+    // Try-First guest limit (default 3 free questions before prompting sign-in)
     if (!authenticated && guestTurnsUsed >= guestFreeTurns) {
       openLoginModal(
-        `You've used your ${guestFreeTurns} free guest questions. Continue with Telegram to keep researching and save your private case history.`
+        `You've used your ${guestFreeTurns} free questions. Sign in to keep researching and save your work.`
       );
       return;
     }
@@ -387,29 +382,10 @@ export function MultiTurnThreadView({
     );
   };
 
-  const handleCompact = async () => {
-    if (!sessionId || compacting) return;
-    setCompacting(true);
-    try {
-      const res = await compactResearchSession(sessionId);
-      setCompactedNotice(
-        res.compacted
-          ? `Compacted turns 1–${res.compacted_up_to_turn} into legal memory`
-          : "Context is already compact"
-      );
-      setTimeout(() => setCompactedNotice(null), 4000);
-    } catch {
-      setCompactedNotice("Unable to compact right now");
-      setTimeout(() => setCompactedNotice(null), 3000);
-    } finally {
-      setCompacting(false);
-    }
-  };
-
   const handleRetryTurn = (target: ThreadTurn) => {
     if (!authenticated && guestTurnsUsed >= guestFreeTurns) {
       openLoginModal(
-        `You've used your ${guestFreeTurns} free guest questions. Continue with Telegram to keep researching.`
+        `You've used your ${guestFreeTurns} free questions. Sign in to keep researching.`
       );
       return;
     }
@@ -434,7 +410,7 @@ export function MultiTurnThreadView({
   ) => {
     if (!authenticated && guestTurnsUsed >= guestFreeTurns) {
       openLoginModal(
-        `You've used your ${guestFreeTurns} free guest questions. Continue with Telegram to keep researching.`
+        `You've used your ${guestFreeTurns} free questions. Sign in to keep researching.`
       );
       return;
     }
@@ -501,32 +477,6 @@ export function MultiTurnThreadView({
       >
         {turns.length >= 1 && sessionId && (
           <div className="max-w-[760px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-1 flex items-center justify-end gap-2">
-            {compactedNotice && (
-              <span className="inline-flex items-center gap-1 text-[11.5px] text-[#0d9488]">
-                <Check className="size-3" />
-                {compactedNotice}
-              </span>
-            )}
-            {turns.length >= 2 && (
-              <button
-                type="button"
-                onClick={handleCompact}
-                disabled={compacting || isAnyStreaming}
-                title="Compact older turns into a structured legal memory ledger"
-                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[12px] font-medium transition-colors cursor-pointer ${
-                  isLight
-                    ? "text-[#64748b] hover:bg-[#f3f4f6] hover:text-[#111827]"
-                    : "text-[#8b949e] hover:bg-[#1e2126] hover:text-white"
-                }`}
-              >
-                {compacting ? (
-                  <SeberLoader size={12} />
-                ) : (
-                  <Minimize2 className="size-3" />
-                )}
-                <span>Compact memory</span>
-              </button>
-            )}
             <button
               type="button"
               onClick={() => setShareOpen(true)}
@@ -575,25 +525,6 @@ export function MultiTurnThreadView({
                       : ""
                   }
                 >
-                  {turn.plan && turn.plan.sub_questions.length > 1 && (
-                    <div
-                      className={`max-w-[760px] mx-auto mb-3 rounded-xl border px-4 py-2.5 text-xs ${
-                        isLight
-                          ? "bg-teal-50/50 border-teal-200 text-teal-900"
-                          : "bg-teal-950/30 border-teal-900 text-teal-200"
-                      }`}
-                    >
-                      <p className="font-semibold uppercase tracking-wider text-[11px] mb-1">
-                        Deep Research Plan ({turn.plan.sub_questions.length} Sub-Issues)
-                      </p>
-                      <ul className="list-disc pl-4 space-y-0.5">
-                        {turn.plan.sub_questions.map((sq, i) => (
-                          <li key={i}>{sq}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
                   <LiveResearchView
                     query={turn.query}
                     attachedDocCodes={
@@ -651,19 +582,60 @@ export function MultiTurnThreadView({
               <ArrowDown className="size-4" />
             </button>
           )}
-          <ResearchInputBox
-            value={inputQuery}
-            onChange={setInputQuery}
-            onSubmit={() => handleSend(inputQuery)}
-            onStop={handleStop}
-            isStreaming={isAnyStreaming}
-            mode={mode}
-            onModeChange={setMode}
-            attachedDocs={attachedDocs}
-            onAttachedDocsChange={setAttachedDocs}
-            placeholder="Ask a follow-up question or type @ to attach a law..."
-            resolvedTheme={resolvedTheme}
-          />
+          {!authenticated && guestTurnsUsed >= guestFreeTurns && !isAnyStreaming ? (
+            <div className="w-full max-w-[740px] mx-auto">
+              <div
+                className={`rounded-2xl border px-4 py-4 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 ${
+                  isLight
+                    ? "bg-[#f8f9fa] border-[#e2e5ea] text-[#111827]"
+                    : "bg-[#16181b] border-[#272a2f] text-[#e6edf3]"
+                }`}
+              >
+                <div className="min-w-0">
+                  <p className="text-[14.5px] font-semibold tracking-tight">
+                    Sign in to keep researching
+                  </p>
+                  <p
+                    className={`mt-0.5 text-[13px] leading-relaxed ${
+                      isLight ? "text-[#64748b]" : "text-[#9ca3af]"
+                    }`}
+                  >
+                    You&apos;ve used your {guestFreeTurns} free questions. Sign in to
+                    continue this conversation and save your research — it&apos;s free.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    openLoginModal(
+                      `You've used your ${guestFreeTurns} free questions. Sign in to continue this conversation.`
+                    )
+                  }
+                  className={`shrink-0 inline-flex items-center justify-center rounded-xl px-5 py-2.5 text-[13.5px] font-medium transition-colors cursor-pointer ${
+                    isLight
+                      ? "bg-[#111827] hover:bg-[#1f2937] text-white"
+                      : "bg-white hover:bg-[#e5e7eb] text-[#111827]"
+                  }`}
+                >
+                  Sign in
+                </button>
+              </div>
+            </div>
+          ) : (
+            <ResearchInputBox
+              value={inputQuery}
+              onChange={setInputQuery}
+              onSubmit={() => handleSend(inputQuery)}
+              onStop={handleStop}
+              isStreaming={isAnyStreaming}
+              mode={mode}
+              onModeChange={setMode}
+              attachedDocs={attachedDocs}
+              onAttachedDocsChange={setAttachedDocs}
+              placeholder="Ask a follow-up question or type @ to attach a law..."
+              resolvedTheme={resolvedTheme}
+            />
+          )}
         </div>
       </div>
 

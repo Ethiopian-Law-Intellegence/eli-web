@@ -55,7 +55,7 @@ export const Footer: React.FC = () => {
             <ul className="mt-3 space-y-2 text-xs text-muted-foreground">
               <li><a href="#faq" className="hover:text-foreground transition-colors">Client Confidentiality</a></li>
               <li><a href="#faq" className="hover:text-foreground transition-colors">Evidentiary Standards</a></li>
-              <li><a href="mailto:contact@eli-law.et" className="hover:text-foreground transition-colors">contact@eli-law.et</a></li>
+              <li><a href="mailto:contact@seberai.com" className="hover:text-foreground transition-colors">contact@seberai.com</a></li>
             </ul>
           </div>
         </div>

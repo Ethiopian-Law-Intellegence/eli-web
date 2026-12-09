@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Globe, Send } from "lucide-react";
 import { SeberLoader, SeberLogo } from "@/components/SeberLogo";
+import { TELEGRAM_BOT_URL } from "@/lib/api/config";
 import {
   fetchPublicSharedResearch,
   type PublicSharedResearchDetail,
@@ -182,7 +183,7 @@ export function PublicSharedResearchView({ token }: { token: string }) {
                   <ArrowRight className="size-3.5" />
                 </Link>
                 <a
-                  href="https://t.me/EliLegalBot"
+                  href={TELEGRAM_BOT_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 rounded-xl border border-[#e2e8f0] bg-white hover:bg-[#f8fafc] text-[#1C2429] text-xs font-medium px-3.5 py-2.5 transition-colors"

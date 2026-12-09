@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import type { CorpusDocumentItem } from "@/lib/eli-api";
+import { MAX_QUERY_LENGTH } from "@/lib/api/research";
 import { LawPickerCommand, loadCorpusDocsOnce } from "./LawPickerCommand";
 
 export interface PromptVersionInfo {
@@ -173,7 +174,8 @@ export function PromptMessageBubble({
             ref={textareaRef}
             rows={3}
             value={draftQuery}
-            onChange={(e) => setDraftQuery(e.target.value)}
+            maxLength={MAX_QUERY_LENGTH}
+            onChange={(e) => setDraftQuery(e.target.value.slice(0, MAX_QUERY_LENGTH))}
             onKeyDown={(e) => {
               if (e.key === "Escape") {
                 e.preventDefault();
