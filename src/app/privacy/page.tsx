@@ -5,9 +5,16 @@ import { PublicPageShell } from "@/components/PublicPageShell";
 import { TELEGRAM_BOT_HANDLE } from "@/lib/api/config";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy | Seber AI",
+  title: "Privacy Policy",
   description:
     "How Seber AI collects, uses, and protects your account information and legal research history.",
+  alternates: { canonical: "/privacy" },
+  openGraph: {
+    title: "Privacy Policy | Seber AI",
+    description:
+      "How Seber AI collects, uses, and protects your account information and legal research history.",
+    url: "/privacy",
+  },
 };
 
 export default function PrivacyPolicyPage() {

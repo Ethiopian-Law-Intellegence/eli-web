@@ -4,9 +4,16 @@ import { PublicPageShell } from "@/components/PublicPageShell";
 import { TELEGRAM_BOT_USERNAME, TELEGRAM_BOT_URL } from "@/lib/api/config";
 
 export const metadata: Metadata = {
-  title: "Contact | Seber AI",
+  title: "Contact",
   description:
     "Contact Seber AI for law firm partnerships, missing Ethiopian laws or corrections, and privacy or account inquiries.",
+  alternates: { canonical: "/contact" },
+  openGraph: {
+    title: "Contact | Seber AI",
+    description:
+      "Contact Seber AI for law firm partnerships, missing Ethiopian laws or corrections, and privacy or account inquiries.",
+    url: "/contact",
+  },
 };
 
 export default function ContactPage() {

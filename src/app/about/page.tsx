@@ -5,9 +5,16 @@ import { PublicPageShell } from "@/components/PublicPageShell";
 import { TELEGRAM_BOT_URL } from "@/lib/api/config";
 
 export const metadata: Metadata = {
-  title: "About | Seber AI",
+  title: "About",
   description:
     "Seber AI makes official Ethiopian laws, directives, and Supreme Court Cassation decisions searchable and verifiable in Amharic and English.",
+  alternates: { canonical: "/about" },
+  openGraph: {
+    title: "About | Seber AI",
+    description:
+      "Seber AI makes official Ethiopian laws, directives, and Supreme Court Cassation decisions searchable and verifiable in Amharic and English.",
+    url: "/about",
+  },
 };
 
 export default function AboutPage() {

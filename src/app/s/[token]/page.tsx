@@ -12,7 +12,7 @@ export async function generateMetadata({
   params: Promise<{ token: string }>;
 }): Promise<Metadata> {
   const { token } = await params;
-  let title = "Shared Ethiopian Legal Research · Seber AI";
+  let title = "Shared Ethiopian Legal Research | Seber AI";
   const description =
     "Read-only verified Ethiopian legal research snapshot with official statutory citations on Seber AI.";
 
@@ -24,7 +24,7 @@ export async function generateMetadata({
     if (res.ok) {
       const data = await res.json();
       if (data?.title) {
-        title = `${data.title} · Seber AI`;
+        title = `${data.title} | Seber AI`;
       }
     }
   } catch {
@@ -32,7 +32,7 @@ export async function generateMetadata({
   }
 
   return {
-    title,
+    title: { absolute: title },
     description,
     robots: {
       index: false,
@@ -42,6 +42,11 @@ export async function generateMetadata({
       title,
       description,
       type: "article",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
     },
   };
 }

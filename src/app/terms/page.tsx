@@ -5,9 +5,16 @@ import { PublicPageShell } from "@/components/PublicPageShell";
 import { TELEGRAM_BOT_HANDLE } from "@/lib/api/config";
 
 export const metadata: Metadata = {
-  title: "Terms of Service | Seber AI",
+  title: "Terms of Service",
   description:
     "Terms and conditions governing use of Seber AI on the web and Telegram.",
+  alternates: { canonical: "/terms" },
+  openGraph: {
+    title: "Terms of Service | Seber AI",
+    description:
+      "Terms and conditions governing use of Seber AI on the web and Telegram.",
+    url: "/terms",
+  },
 };
 
 export default function TermsOfServicePage() {
