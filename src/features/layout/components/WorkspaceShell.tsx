@@ -47,7 +47,13 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const loadHistory = useCallback(async () => {
     try {
       const items = await fetchResearchSessions(30);
-      setRecentSessions(items);
+      const sorted = [...items].sort((a, b) => {
+        if (a.is_pinned !== b.is_pinned) return a.is_pinned ? -1 : 1;
+        const ta = new Date(a.updated_at || a.created_at).getTime();
+        const tb = new Date(b.updated_at || b.created_at).getTime();
+        return tb - ta;
+      });
+      setRecentSessions(sorted);
     } catch {
       // Keep current list if API is temporarily unreachable
     } finally {
