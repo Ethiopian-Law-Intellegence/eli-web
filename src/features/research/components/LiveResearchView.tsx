@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   AlertTriangle,
   BookOpen,
@@ -228,6 +228,34 @@ export function LiveResearchView({
 
   const citations: VerifiedCitation[] = answer?.citations ?? [];
 
+  const groupedCitations = useMemo(() => {
+    const groups: Array<{
+      key: string;
+      primary: VerifiedCitation;
+      quotes: string[];
+    }> = [];
+    const byKey = new Map<string, (typeof groups)[number]>();
+    for (const cit of citations) {
+      const key = `${cit.citation_index}::${cit.passage_id}`;
+      const existing = byKey.get(key);
+      const quote = (cit.quoted_excerpt || "").trim();
+      if (existing) {
+        if (quote && !existing.quotes.includes(quote)) {
+          existing.quotes.push(quote);
+        }
+      } else {
+        const entry = {
+          key,
+          primary: cit,
+          quotes: quote ? [quote] : [],
+        };
+        byKey.set(key, entry);
+        groups.push(entry);
+      }
+    }
+    return groups;
+  }, [citations]);
+
   const openCitationEvidence = (cit: VerifiedCitation) => {
     const matchedPassage = passages.find((p) => p.passage_id === cit.passage_id);
     onSelectEvidence({
@@ -316,8 +344,8 @@ export function LiveResearchView({
             <span>
               {isStreaming
                 ? getHumanStatusLabel(statusStep, passages.length > 0)
-                : `Based on ${passages.length || citations.length} verified ${
-                    (passages.length || citations.length) === 1
+                : `Based on ${passages.length || groupedCitations.length} verified ${
+                    (passages.length || groupedCitations.length) === 1
                       ? "source"
                       : "sources"
                   }`}
@@ -612,7 +640,7 @@ export function LiveResearchView({
       )}
 
       {/* Verified Citations Cards */}
-      {citations.length > 0 && (
+      {groupedCitations.length > 0 && (
         <div className="ml-0 sm:ml-9 pt-4 space-y-2.5">
           <div className="flex items-center gap-2">
             <BookOpen className="size-4 text-[#0d9488]" />
@@ -621,14 +649,14 @@ export function LiveResearchView({
                 isLight ? "text-[#475569]" : "text-[#9ca3af]"
               }`}
             >
-              Verified Legal Citations ({citations.length})
+              Verified Legal Citations ({groupedCitations.length})
             </h4>
           </div>
 
           <div className="grid grid-cols-1 gap-2.5">
-            {citations.map((cit, idx) => (
+            {groupedCitations.map(({ key, primary: cit, quotes }) => (
               <button
-                key={`${cit.citation_index}-${cit.passage_id}-${idx}`}
+                key={key}
                 type="button"
                 onClick={() => openCitationEvidence(cit)}
                 className={`text-left rounded-xl border p-3.5 transition-colors cursor-pointer ${
@@ -680,14 +708,19 @@ export function LiveResearchView({
                   )}
                 </div>
 
-                {cit.quoted_excerpt && (
-                  <p
-                    className={`mt-2 text-[12.5px] line-clamp-2 italic ${
-                      isLight ? "text-[#475569]" : "text-[#9ca3af]"
-                    }`}
-                  >
-                    &ldquo;{cit.quoted_excerpt}&rdquo;
-                  </p>
+                {quotes.length > 0 && (
+                  <div className="mt-2 space-y-1.5">
+                    {quotes.map((q, qIdx) => (
+                      <p
+                        key={qIdx}
+                        className={`text-[12.5px] line-clamp-2 italic ${
+                          isLight ? "text-[#475569]" : "text-[#9ca3af]"
+                        }`}
+                      >
+                        &ldquo;{q}&rdquo;
+                      </p>
+                    ))}
+                  </div>
                 )}
               </button>
             ))}
