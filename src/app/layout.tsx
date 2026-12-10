@@ -7,7 +7,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "Seber AI — Ethiopian Legal Intelligence",
+  title: "Seber AI | Ethiopian Legal Research",
   description:
     "Search the 2021 Commercial Code, Civil Code, and modern Ethiopian proclamations with verified Negarit Gazetta citations.",
 };

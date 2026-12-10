@@ -279,7 +279,7 @@ export function LibrarySplitViewer({
         </div>
       </div>
 
-      {/* Tab Body — passes isLight to PdfViewer just like Research */}
+      {/* Tab Body (passes isLight to PdfViewer just like Research) */}
       {loadingPassage ? (
         <div className="flex-1 overflow-y-auto">
           <PassageReaderSkeleton isLight={isLight} />

@@ -483,7 +483,7 @@ export function MultiTurnThreadView({
               disabled={isAnyStreaming}
               title={
                 activeShare
-                  ? "This research is shared by link — click to manage or stop sharing"
+                  ? "This research is shared by link. Click to manage or stop sharing."
                   : "Share this research by link"
               }
               className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[12px] font-medium transition-colors cursor-pointer ${
@@ -601,7 +601,7 @@ export function MultiTurnThreadView({
                     }`}
                   >
                     You&apos;ve used your {guestFreeTurns} free questions. Sign in to
-                    continue this conversation and save your research — it&apos;s free.
+                    continue this conversation and save your research. It&apos;s free.
                   </p>
                 </div>
                 <button
