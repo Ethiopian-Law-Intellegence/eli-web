@@ -116,16 +116,27 @@ export default function PdfCanvasViewer({
     };
   }, []);
 
-  // Track container width for fit-width rendering.
+  // Track container width for fit-width rendering (debounced + jitter-guarded to prevent resize/scrollbar re-render loops).
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
     setContainerWidth(Math.floor(el.clientWidth));
+    let timer: ReturnType<typeof setTimeout> | null = null;
     const ro = new ResizeObserver(([entry]) => {
-      setContainerWidth(Math.floor(entry.contentRect.width));
+      const next = Math.floor(entry.contentRect.width);
+      if (next <= 0) return;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        setContainerWidth((prev) =>
+          prev === 0 || Math.abs(next - prev) >= 12 ? next : prev
+        );
+      }, 120);
     });
     ro.observe(el);
-    return () => ro.disconnect();
+    return () => {
+      if (timer) clearTimeout(timer);
+      ro.disconnect();
+    };
   }, []);
 
   const onDocLoad = useCallback(
@@ -280,7 +291,8 @@ export default function PdfCanvasViewer({
     };
   };
 
-  const pageWidth = Math.max(240, (containerWidth - 32) * zoom);
+  const basePageWidth = Math.min(Math.max(240, containerWidth - 40), 780);
+  const pageWidth = Math.round(basePageWidth * zoom);
   const estimatedPageHeight = Math.round(pageWidth * pageAspectRatio);
   const zoomIdx = ZOOM_STEPS.indexOf(zoom);
   const resolvedTheme = isLight ? "light" : "dark";
@@ -388,7 +400,7 @@ export default function PdfCanvasViewer({
           // Allow the native menu only on selected text (so copy works); block on canvas.
           if (!window.getSelection()?.toString()) e.preventDefault();
         }}
-        className={`eli-pdf relative flex-1 min-h-0 overflow-auto ${
+        className={`eli-pdf relative flex-1 min-h-0 overflow-auto [scrollbar-gutter:stable] ${
           isLight ? "bg-[#e9ecef]" : "bg-[#0f1113]"
         }`}
       >

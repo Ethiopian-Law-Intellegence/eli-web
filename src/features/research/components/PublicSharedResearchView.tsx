@@ -155,10 +155,10 @@ export function PublicSharedResearchView({ token }: { token: string }) {
   }
 
   return (
-    <div className="h-dvh overflow-hidden bg-white text-[#111827] flex flex-col font-sans">
+    <div className="h-dvh overflow-hidden bg-[#fafafa] text-[#111827] flex flex-col font-sans">
       {/* Fixed Top Navigation Bar (never scrolls) */}
       <header className="shrink-0 z-40 h-16 border-b border-[#e5e7eb] bg-white">
-        <div className="w-full px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between gap-3">
+        <div className="max-w-[1280px] mx-auto w-full px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <Link href="/" className="inline-flex items-center shrink-0">
               <SeberLogo size={24} showWordmark theme="light" />
@@ -202,10 +202,10 @@ export function PublicSharedResearchView({ token }: { token: string }) {
         </div>
       </header>
 
-      {/* Independent Scroll Workspace + Pinned Split Evidence Viewer */}
-      <div className="flex-1 min-h-0 flex overflow-hidden">
+      {/* Independent Scroll Workspace + Pinned Split Evidence Viewer (bounded on large screens) */}
+      <div className="flex-1 min-h-0 w-full max-w-[1280px] mx-auto flex overflow-hidden bg-white xl:border-x xl:border-[#e5e7eb]">
         <main
-          className={`h-full overflow-y-auto transition-all duration-200 ${
+          className={`h-full overflow-y-auto ${
             selectedEvidence ? "hidden lg:block lg:w-1/2" : "w-full"
           }`}
         >
