@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { Loader2 } from "lucide-react";
 
 export const SEBER_MARK_PATH =
   "M 24.50 8.00 L 53.00 8.00 L 44.00 17.00 L 24.50 17.00 A 3.00 3.00 0 0 0 23.19 22.70 L 44.76 33.21 A 12.00 12.00 0 0 1 39.50 56.00 L 11.00 56.00 L 20.00 47.00 L 39.50 47.00 A 3.00 3.00 0 0 0 40.81 41.30 L 19.24 30.79 A 12.00 12.00 0 0 1 24.50 8.00 Z";
@@ -77,24 +78,37 @@ interface SeberLoaderProps {
 }
 
 /**
- * Minimal text-only status indicator (no spinner or logo animation).
+ * Clean, subtle inline loading spinner (used inside research progress & drawers,
+ * never as a full-page route splash).
  */
 export function SeberLoader({
+  size = 16,
   label,
   layout = "inline",
   className = "",
 }: SeberLoaderProps) {
+  const spinner = (
+    <Loader2
+      width={size}
+      height={size}
+      strokeWidth={2}
+      className={`shrink-0 animate-spin opacity-75 ${!label ? className : ""}`}
+      aria-hidden="true"
+    />
+  );
+
   if (!label) {
-    return null;
+    return spinner;
   }
 
   if (layout === "centered") {
     return (
       <div
-        className={`flex items-center justify-center ${className}`}
+        className={`flex flex-col items-center justify-center gap-2.5 ${className}`}
         role="status"
         aria-live="polite"
       >
+        {spinner}
         <span className="text-xs font-medium opacity-70">{label}</span>
       </div>
     );
@@ -102,11 +116,12 @@ export function SeberLoader({
 
   return (
     <span
-      className={`inline-flex items-center text-xs font-medium opacity-75 ${className}`}
+      className={`inline-flex items-center gap-2 ${className}`}
       role="status"
       aria-live="polite"
     >
-      {label}
+      {spinner}
+      <span>{label}</span>
     </span>
   );
 }
