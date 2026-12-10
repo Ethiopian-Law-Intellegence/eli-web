@@ -77,56 +77,36 @@ interface SeberLoaderProps {
 }
 
 /**
- * Branded Seber AI loading indicator using the Unified Ribbon "S" mark
- * with a smooth breathing pulse instead of generic spinner icons.
+ * Minimal text-only status indicator (no spinner or logo animation).
  */
 export function SeberLoader({
-  size = 16,
   label,
   layout = "inline",
   className = "",
 }: SeberLoaderProps) {
-  const svg = (
-    <svg
-      width={size}
-      height={size}
-      viewBox="6 6 52 52"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={`shrink-0 seber-loader-breathe ${!label ? className : ""}`}
-      aria-hidden="true"
-    >
-      <path d={SEBER_MARK_PATH} fill="currentColor" />
-    </svg>
-  );
-
   if (!label) {
-    return svg;
+    return null;
   }
 
   if (layout === "centered") {
     return (
       <div
-        className={`flex flex-col items-center justify-center gap-3 ${className}`}
+        className={`flex items-center justify-center ${className}`}
         role="status"
         aria-live="polite"
       >
-        {svg}
-        <span className="text-xs font-medium tracking-wide opacity-70">
-          {label}
-        </span>
+        <span className="text-xs font-medium opacity-70">{label}</span>
       </div>
     );
   }
 
   return (
     <span
-      className={`inline-flex items-center gap-2 ${className}`}
+      className={`inline-flex items-center text-xs font-medium opacity-75 ${className}`}
       role="status"
       aria-live="polite"
     >
-      {svg}
-      <span>{label}</span>
+      {label}
     </span>
   );
 }

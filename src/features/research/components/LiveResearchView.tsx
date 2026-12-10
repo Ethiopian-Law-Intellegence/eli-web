@@ -55,6 +55,33 @@ interface LiveResearchViewProps {
   resolvedTheme?: "dark" | "light";
 }
 
+function formatPassageRefBadge(p: RetrievedPassage): string | null {
+  const fn =
+    p.extra_metadata && typeof p.extra_metadata.file_number === "string"
+      ? p.extra_metadata.file_number
+      : null;
+  if (fn) return `File ${fn}`;
+  if (!p.article_number) return null;
+  if (p.article_number.trim().toUpperCase() === "PREAMBLE") return "Preamble";
+  return `Art. ${p.article_number}`;
+}
+
+function getHumanStatusLabel(
+  statusStep: StreamStatusPayload | null,
+  hasPassages: boolean
+): string {
+  const phase = statusStep?.phase;
+  if (hasPassages) {
+    if (phase === "auditing") return "Checking amendments and precedents...";
+    if (phase === "verifying") return "Verifying citations...";
+    return "Drafting answer...";
+  }
+  if (phase === "planning") return "Reviewing context...";
+  if (phase === "auditing") return "Checking amendments and precedents...";
+  if (phase === "drafting") return "Drafting answer...";
+  return "Searching Ethiopian laws...";
+}
+
 function formatCitationSubtitle(cit: VerifiedCitation, short = false): string {
   if (cit.cassation_file_number) {
     return short
@@ -89,9 +116,18 @@ export function LiveResearchView({
   onEditSubmit,
   resolvedTheme = "light",
 }: LiveResearchViewProps) {
-  const [isStepsOpen, setIsStepsOpen] = useState(true);
+  const [isStepsOpen, setIsStepsOpen] = useState(isStreaming);
   const [copiedAnswer, setCopiedAnswer] = useState(false);
   const [feedback, setFeedback] = useState<"up" | "down" | null>(null);
+
+  // Auto-open while streaming so progress is visible; auto-collapse once answer arrives
+  useEffect(() => {
+    if (isStreaming) {
+      setIsStepsOpen(true);
+    } else if (answer?.answer_markdown) {
+      setIsStepsOpen(false);
+    }
+  }, [isStreaming, answer?.answer_markdown]);
 
   const effectiveDocCodes =
     attachedDocCodes && attachedDocCodes.length > 0
@@ -265,31 +301,31 @@ export function LiveResearchView({
                 : "bg-[#132221] text-[#2dd4bf] border-[#1f3b38]"
             }`}
           >
-            {isStreaming ? (
-              <SeberLoader size={14} />
-            ) : (
-              <SeberLogo size={14} theme={isLight ? "light" : "dark"} />
-            )}
+            <SeberLogo size={14} theme={isLight ? "light" : "dark"} />
           </div>
 
           <button
             type="button"
             onClick={() => setIsStepsOpen((v) => !v)}
-            className={`flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wider cursor-pointer ${
+            className={`flex items-center gap-1.5 text-[13px] font-medium cursor-pointer transition-colors ${
               isLight
                 ? "text-[#475569] hover:text-[#111827]"
-                : "text-[#8b949e] hover:text-white"
+                : "text-[#9ca3af] hover:text-white"
             }`}
           >
             <span>
               {isStreaming
-                ? statusStep?.message || "Searching Ethiopian legal corpus..."
-                : `GROUNDED IN ${passages.length || citations.length} VERIFIED AUTHORITIES`}
+                ? getHumanStatusLabel(statusStep, passages.length > 0)
+                : `Based on ${passages.length || citations.length} verified ${
+                    (passages.length || citations.length) === 1
+                      ? "source"
+                      : "sources"
+                  }`}
             </span>
             {isStepsOpen ? (
-              <ChevronUp className="size-3.5" />
+              <ChevronUp className="size-3.5 opacity-70" />
             ) : (
-              <ChevronDown className="size-3.5" />
+              <ChevronDown className="size-3.5 opacity-70" />
             )}
           </button>
         </div>
@@ -302,62 +338,97 @@ export function LiveResearchView({
                 : "border-[#232528] bg-[#16181a] text-[#cbd5e1]"
             }`}
           >
-            <div className="flex items-center gap-2">
-              {passages.length > 0 ? (
-                <Check className="size-3.5 text-[#10b981]" />
-              ) : (
-                <SeberLoader size={14} className={isLight ? "text-[#1C2429]" : "text-white"} />
-              )}
-              <span className="font-medium">
-                {passages.length > 0
-                  ? `Reviewed ${passages.length} verified Ethiopian legal authorities`
-                  : "Searching Ethiopian statutes and Cassation precedents..."}
-              </span>
-            </div>
-
-            {passages.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 pl-5">
-                {passages.map((p, idx) => {
-                  const fn =
-                    p.extra_metadata &&
-                    typeof p.extra_metadata.file_number === "string"
-                      ? p.extra_metadata.file_number
-                      : null;
-                  const shortTitle = fn
-                    ? `Cassation File No. ${fn}`
-                    : `${p.doc_title_en || p.doc_title_am || "Statute"}${
-                        p.article_number ? ` · Art. ${p.article_number}` : ""
-                      }`;
-                  return (
-                    <button
-                      key={p.passage_id}
-                      type="button"
-                      onClick={() => openPassageEvidence(p, idx)}
-                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11.5px] cursor-pointer transition-colors ${
-                        isLight
-                          ? "bg-white border-[#e2e8f0] text-[#334155] hover:border-[#0d9488]"
-                          : "bg-[#1e2227] border-[#2a3038] text-[#cbd5e1] hover:border-[#2dd4bf]"
-                      }`}
-                    >
-                      <FileText className="size-3 text-[#0d9488] shrink-0" />
-                      <span className="font-mono text-[10.5px] opacity-70">
-                        [{idx + 1}]
-                      </span>
-                      <span className="truncate max-w-[220px]">
-                        {shortTitle}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            {isStreaming && statusStep && statusStep.phase !== "retrieving" && (
+            {passages.length === 0 ? (
               <div className="flex items-center gap-2">
-                <SeberLoader size={14} className={isLight ? "text-[#1C2429]" : "text-white"} />
-                <span className="font-medium">{statusStep.message}</span>
+                <SeberLoader
+                  size={14}
+                  className={isLight ? "text-[#1C2429]" : "text-white"}
+                />
+                <span className="font-medium">
+                  {getHumanStatusLabel(statusStep, false)}
+                </span>
               </div>
+            ) : (
+              <>
+                <div className="flex items-center gap-2">
+                  <Check className="size-3.5 text-[#10b981] shrink-0" />
+                  <span className="font-medium">
+                    Found {passages.length} relevant Ethiopian legal{" "}
+                    {passages.length === 1 ? "source" : "sources"}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5 pl-5">
+                  {passages.map((p, idx) => {
+                    const refBadge = formatPassageRefBadge(p);
+                    const docTitle =
+                      p.doc_title_en || p.doc_title_am || "Statute";
+                    return (
+                      <button
+                        key={p.passage_id}
+                        type="button"
+                        onClick={() => openPassageEvidence(p, idx)}
+                        className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11.5px] cursor-pointer transition-colors ${
+                          isLight
+                            ? "bg-white border-[#e2e8f0] text-[#334155] hover:border-[#0d9488]"
+                            : "bg-[#1e2227] border-[#2a3038] text-[#cbd5e1] hover:border-[#2dd4bf]"
+                        }`}
+                      >
+                        <FileText className="size-3 text-[#0d9488] shrink-0" />
+                        <span className="font-mono text-[10.5px] opacity-65 shrink-0">
+                          [{idx + 1}]
+                        </span>
+                        {refBadge && (
+                          <span
+                            className={`font-medium shrink-0 ${
+                              isLight ? "text-[#0f766e]" : "text-[#5eead4]"
+                            }`}
+                          >
+                            {refBadge}
+                          </span>
+                        )}
+                        <span className="truncate max-w-[170px] opacity-85">
+                          {docTitle}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {isStreaming && !answer?.answer_markdown && (
+                  <div className="flex items-center gap-2 pt-1">
+                    <SeberLoader
+                      size={14}
+                      className={isLight ? "text-[#1C2429]" : "text-white"}
+                    />
+                    <span className="font-medium">
+                      {getHumanStatusLabel(statusStep, true)}
+                    </span>
+                  </div>
+                )}
+              </>
             )}
+          </div>
+        )}
+
+        {/* Active Answer Skeleton while AI is drafting so the user never sees dead blank space */}
+        {isStreaming && passages.length > 0 && !answer?.answer_markdown && !error && (
+          <div className="ml-0 sm:ml-9 pt-2 space-y-2.5 animate-pulse" aria-busy="true">
+            <div
+              className={`h-3.5 rounded-md w-[88%] ${
+                isLight ? "bg-[#e2e8f0]/80" : "bg-[#23262b]"
+              }`}
+            />
+            <div
+              className={`h-3.5 rounded-md w-[95%] ${
+                isLight ? "bg-[#e2e8f0]/70" : "bg-[#23262b]/85"
+              }`}
+            />
+            <div
+              className={`h-3.5 rounded-md w-[64%] ${
+                isLight ? "bg-[#e2e8f0]/60" : "bg-[#23262b]/70"
+              }`}
+            />
           </div>
         )}
       </div>
