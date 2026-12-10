@@ -253,6 +253,7 @@ export function LiveResearchView({
         groups.push(entry);
       }
     }
+    groups.sort((a, b) => a.primary.citation_index - b.primary.citation_index);
     return groups;
   }, [citations]);
 
