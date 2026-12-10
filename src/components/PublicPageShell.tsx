@@ -35,7 +35,7 @@ export function PublicPageShell({
                   href={item.href}
                   className={`hidden sm:inline-block transition-colors ${
                     active
-                      ? "text-[#111827] font-medium"
+                      ? "text-[#0f766e] font-medium"
                       : "text-[#6b7280] hover:text-[#111827]"
                   }`}
                 >
@@ -45,7 +45,7 @@ export function PublicPageShell({
             })}
             <Link
               href="/"
-              className="rounded-md bg-[#111827] text-white hover:bg-[#1f2937] px-3.5 py-1.5 text-[13px] font-medium transition-colors"
+              className="rounded-xl bg-[#0d9488] text-white hover:bg-[#0f766e] px-4 py-2 text-[13px] font-medium shadow-xs transition-colors"
             >
               Open Seber AI
             </Link>
@@ -59,7 +59,7 @@ export function PublicPageShell({
 
       <footer className="border-t border-[#e5e7eb] bg-[#fafafa]">
         <div className="max-w-[960px] mx-auto px-5 sm:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-[13px] text-[#6b7280]">
-          <p>© {new Date().getFullYear()} Seber AI. Addis Ababa, Ethiopia.</p>
+          <p>© {new Date().getFullYear()} Seber AI. All rights reserved.</p>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <Link href="/about" className="hover:text-[#111827] transition-colors">
               About

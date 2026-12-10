@@ -419,7 +419,7 @@ export function Sidebar({
       <div className="shrink-0">
         {isMobileDrawer ? (
           <div
-            className={`px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t flex items-center justify-between gap-3 ${
+            className={`px-4 pt-3 pb-2.5 border-t flex items-center justify-between gap-3 ${
               isLight
                 ? "border-[#eaecf0] bg-[#f8f9fa]"
                 : "border-[#1f2227] bg-[#101214]"
@@ -525,41 +525,48 @@ export function Sidebar({
                 </div>
               </>
             )}
-            <div
-              className={`px-4 pb-3 pt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] ${
-                isLight ? "text-[#94a3b8]" : "text-[#636b76]"
-              }`}
-            >
-              <Link
-                href="/about"
-                className={isLight ? "hover:text-[#475569]" : "hover:text-[#9ca3af]"}
-              >
-                About
-              </Link>
-              <span>·</span>
-              <Link
-                href="/privacy"
-                className={isLight ? "hover:text-[#475569]" : "hover:text-[#9ca3af]"}
-              >
-                Privacy
-              </Link>
-              <span>·</span>
-              <Link
-                href="/terms"
-                className={isLight ? "hover:text-[#475569]" : "hover:text-[#9ca3af]"}
-              >
-                Terms
-              </Link>
-              <span>·</span>
-              <Link
-                href="/contact"
-                className={isLight ? "hover:text-[#475569]" : "hover:text-[#9ca3af]"}
-              >
-                Contact
-              </Link>
-            </div>
           </>
         )}
+
+        <div
+          className={`px-4 pt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] ${
+            isMobileDrawer
+              ? "pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+              : "pb-3"
+          } ${isLight ? "text-[#94a3b8]" : "text-[#636b76]"}`}
+        >
+          <Link
+            href="/about"
+            onClick={onNavigate}
+            className={isLight ? "hover:text-[#475569]" : "hover:text-[#9ca3af]"}
+          >
+            About
+          </Link>
+          <span>·</span>
+          <Link
+            href="/privacy"
+            onClick={onNavigate}
+            className={isLight ? "hover:text-[#475569]" : "hover:text-[#9ca3af]"}
+          >
+            Privacy
+          </Link>
+          <span>·</span>
+          <Link
+            href="/terms"
+            onClick={onNavigate}
+            className={isLight ? "hover:text-[#475569]" : "hover:text-[#9ca3af]"}
+          >
+            Terms
+          </Link>
+          <span>·</span>
+          <Link
+            href="/contact"
+            onClick={onNavigate}
+            className={isLight ? "hover:text-[#475569]" : "hover:text-[#9ca3af]"}
+          >
+            Contact
+          </Link>
+        </div>
       </div>
     </aside>
   );

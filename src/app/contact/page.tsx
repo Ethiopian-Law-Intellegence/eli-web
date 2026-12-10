@@ -37,7 +37,7 @@ export default function ContactPage() {
             <div className="flex items-center">
               <a
                 href="mailto:contact@seberai.com"
-                className="text-[15px] text-[#111827] underline underline-offset-4 decoration-[#d1d5db] hover:decoration-[#111827]"
+                className="text-[15px] text-[#0f766e] hover:text-[#0d9488] underline underline-offset-4 decoration-[#99f6e4] hover:decoration-[#0d9488]"
               >
                 contact@seberai.com
               </a>
@@ -56,7 +56,7 @@ export default function ContactPage() {
             <div className="flex items-center">
               <a
                 href="mailto:legal@seberai.com"
-                className="text-[15px] text-[#111827] underline underline-offset-4 decoration-[#d1d5db] hover:decoration-[#111827]"
+                className="text-[15px] text-[#0f766e] hover:text-[#0d9488] underline underline-offset-4 decoration-[#99f6e4] hover:decoration-[#0d9488]"
               >
                 legal@seberai.com
               </a>
@@ -75,7 +75,7 @@ export default function ContactPage() {
             <div className="flex items-center">
               <a
                 href="mailto:legal@seberai.com"
-                className="text-[15px] text-[#111827] underline underline-offset-4 decoration-[#d1d5db] hover:decoration-[#111827]"
+                className="text-[15px] text-[#0f766e] hover:text-[#0d9488] underline underline-offset-4 decoration-[#99f6e4] hover:decoration-[#0d9488]"
               >
                 legal@seberai.com
               </a>
@@ -96,21 +96,10 @@ export default function ContactPage() {
                 href={TELEGRAM_BOT_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[15px] text-[#111827] underline underline-offset-4 decoration-[#d1d5db] hover:decoration-[#111827]"
+                className="text-[15px] text-[#0f766e] hover:text-[#0d9488] underline underline-offset-4 decoration-[#99f6e4] hover:decoration-[#0d9488]"
               >
                 {TELEGRAM_BOT_USERNAME ? `t.me/${TELEGRAM_BOT_USERNAME}` : "Open Telegram Bot"}
               </a>
-            </div>
-          </div>
-
-          <div className="py-5 grid grid-cols-1 sm:grid-cols-[220px_1fr] gap-2 sm:gap-6">
-            <div>
-              <h2 className="text-[14.5px] font-semibold text-[#111827]">
-                Location
-              </h2>
-            </div>
-            <div className="text-[15px] text-[#374151]">
-              Addis Ababa, Federal Democratic Republic of Ethiopia
             </div>
           </div>
         </section>

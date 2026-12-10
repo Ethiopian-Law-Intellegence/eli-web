@@ -35,7 +35,7 @@ export default function TermsOfServicePage() {
             on Telegram, you agree to these Terms of Service and our{" "}
             <Link
               href="/privacy"
-              className="text-[#111827] underline underline-offset-4"
+              className="text-[#0f766e] hover:text-[#0d9488] underline underline-offset-4"
             >
               Privacy Policy
             </Link>
@@ -139,14 +139,14 @@ export default function TermsOfServicePage() {
             Republic of Ethiopia. Questions may be directed to{" "}
             <a
               href="mailto:contact@seberai.com"
-              className="text-[#111827] underline underline-offset-4"
+              className="text-[#0f766e] hover:text-[#0d9488] underline underline-offset-4"
             >
               contact@seberai.com
             </a>{" "}
             or via our{" "}
             <Link
               href="/contact"
-              className="text-[#111827] underline underline-offset-4"
+              className="text-[#0f766e] hover:text-[#0d9488] underline underline-offset-4"
             >
               Contact page
             </Link>

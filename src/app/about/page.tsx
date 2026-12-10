@@ -2,7 +2,7 @@ import React from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { PublicPageShell } from "@/components/PublicPageShell";
-import { TELEGRAM_BOT_HANDLE, TELEGRAM_BOT_URL } from "@/lib/api/config";
+import { TELEGRAM_BOT_URL } from "@/lib/api/config";
 
 export const metadata: Metadata = {
   title: "About | Seber AI",
@@ -76,47 +76,6 @@ export default function AboutPage() {
           </div>
         </section>
 
-        <section className="space-y-6">
-          <h2 className="text-[20px] font-semibold text-[#111827] tracking-tight">
-            Where we are headed
-          </h2>
-          <p className="text-[15.5px] leading-[1.75] text-[#4b5563]">
-            We are building Seber AI for the long term. Over the coming releases,
-            our focus is on four areas:
-          </p>
-          <ol className="list-decimal pl-5 space-y-4 text-[15px] leading-[1.7] text-[#374151]">
-            <li>
-              <strong className="font-semibold text-[#111827]">
-                Federal and Regional coverage:
-              </strong>{" "}
-              expanding from Federal laws to Regional State legislation (Addis
-              Ababa, Oromia, Amhara, Tigray, Dire Dawa, and all regional states)
-              alongside complete Cassation volumes.
-            </li>
-            <li>
-              <strong className="font-semibold text-[#111827]">
-                Live legal status tracking:
-              </strong>{" "}
-              keeping amendments, repeals, new NBE directives, and 7-Judge
-              Cassation rulings current as soon as they are published.
-            </li>
-            <li>
-              <strong className="font-semibold text-[#111827]">
-                Tools for legal teams:
-              </strong>{" "}
-              bilingual drafting, contract review, and shared firm workspaces
-              grounded in Ethiopian law.
-            </li>
-            <li>
-              <strong className="font-semibold text-[#111827]">
-                Access on web and Telegram:
-              </strong>{" "}
-              one synced account across seberai.com and {TELEGRAM_BOT_HANDLE} so legal
-              research works reliably on both desktop and mobile networks.
-            </li>
-          </ol>
-        </section>
-
         <section className="border-t border-[#e5e7eb] pt-10 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
           <div>
             <p className="text-[16px] font-semibold text-[#111827]">
@@ -129,7 +88,7 @@ export default function AboutPage() {
           <div className="flex flex-wrap items-center gap-3">
             <Link
               href="/"
-              className="rounded-md bg-[#111827] text-white hover:bg-[#1f2937] px-4 py-2 text-[14px] font-medium transition-colors"
+              className="rounded-xl bg-[#0d9488] text-white hover:bg-[#0f766e] px-4 py-2.5 text-[13.5px] font-medium shadow-xs transition-colors"
             >
               Open Seber AI
             </Link>
@@ -137,7 +96,7 @@ export default function AboutPage() {
               href={TELEGRAM_BOT_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-md border border-[#d1d5db] text-[#111827] hover:bg-[#f9fafb] px-4 py-2 text-[14px] font-medium transition-colors"
+              className="rounded-xl border border-[#e2e5ea] bg-white text-[#111827] hover:bg-[#f8fafc] hover:border-[#cbd5e1] px-4 py-2.5 text-[13.5px] font-medium transition-colors"
             >
               Open in Telegram
             </a>

@@ -112,19 +112,7 @@ export default function PrivacyPolicyPage() {
 
         <section className="space-y-3">
           <h2 className="text-[18px] font-semibold text-[#111827]">
-            5. Cloud Processing
-          </h2>
-          <p>
-            To generate answers, your legal questions and the matching Ethiopian
-            statutory provisions are processed through enterprise cloud AI
-            services. Your phone number and account identifiers are not sent to
-            language model providers.
-          </p>
-        </section>
-
-        <section className="space-y-3">
-          <h2 className="text-[18px] font-semibold text-[#111827]">
-            6. Retention and Your Rights
+            5. Retention and Your Rights
           </h2>
           <p>
             You can delete individual research threads directly in the app at
@@ -132,14 +120,14 @@ export default function PrivacyPolicyPage() {
             of your account data, email{" "}
             <a
               href="mailto:legal@seberai.com"
-              className="text-[#111827] underline underline-offset-4"
+              className="text-[#0f766e] hover:text-[#0d9488] underline underline-offset-4"
             >
               legal@seberai.com
             </a>{" "}
             or visit our{" "}
             <Link
               href="/contact"
-              className="text-[#111827] underline underline-offset-4"
+              className="text-[#0f766e] hover:text-[#0d9488] underline underline-offset-4"
             >
               Contact page
             </Link>
@@ -149,7 +137,7 @@ export default function PrivacyPolicyPage() {
 
         <section className="space-y-3">
           <h2 className="text-[18px] font-semibold text-[#111827]">
-            7. Changes to This Policy
+            6. Changes to This Policy
           </h2>
           <p>
             We may update this Privacy Policy from time to time. When we do, we
