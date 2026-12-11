@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowLeft,
-  Coins,
+  CreditCard,
   Globe,
   LogOut,
   Send,
@@ -198,13 +198,13 @@ export function SettingsSubLayout({
               <span>Account</span>
             </Link>
 
-            {/* Credits -> /settings/billing */}
+            {/* Billing -> /settings/billing */}
             <Link
               href="/settings/billing"
               className={navLinkClass(activeSection === "billing")}
             >
-              <Coins className="size-[16px] md:size-[17px] shrink-0" />
-              <span>Credits</span>
+              <CreditCard className="size-[16px] md:size-[17px] shrink-0" />
+              <span>Billing</span>
             </Link>
 
             {/* Shared links -> /settings/shared */}

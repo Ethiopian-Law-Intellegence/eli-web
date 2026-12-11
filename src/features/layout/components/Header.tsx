@@ -113,7 +113,7 @@ export function Header({
         {!loading && authenticated && creditBalance !== null && (
           <Link
             href="/settings/billing"
-            title="View credits and redeem promo codes"
+            title="Billing"
             className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-semibold tabular-nums transition-colors ${
               isLight
                 ? "bg-[#f8f9fa] border-[#e2e8f0] text-[#111827] hover:border-[#0d9488]"

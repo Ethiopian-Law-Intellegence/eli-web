@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Check, Gift, RefreshCw, Sparkles } from "lucide-react";
+import { Check, Coins, Gift, Sparkles } from "lucide-react";
 import {
   fetchCreditPackages,
   fetchCreditTransactions,
@@ -31,11 +31,27 @@ function formatTxDate(iso: string): string {
     return new Date(iso).toLocaleDateString("en-US", {
       month: "short",
       day: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
     });
   } catch {
     return "";
+  }
+}
+
+function formatTxLabel(tx: CreditTransactionItem): string {
+  switch (tx.reason) {
+    case "research_fast":
+      return "Legal research";
+    case "research_deep":
+      return "Deep research";
+    case "monthly_grant":
+    case "monthly_reset":
+      return "Monthly credits";
+    case "promo_redeem":
+      return tx.note || "Promo code";
+    case "promo_expired":
+      return "Expired bonus credits";
+    default:
+      return tx.note || "Credit update";
   }
 }
 
@@ -57,7 +73,7 @@ export function BillingSettingsPanel() {
     try {
       const [w, txs, pkgs] = await Promise.all([
         fetchCreditWallet(),
-        fetchCreditTransactions(20),
+        fetchCreditTransactions(15),
         fetchCreditPackages(),
       ]);
       setWallet(w);
@@ -96,7 +112,7 @@ export function BillingSettingsPanel() {
     } catch (err) {
       setPromoMsg({
         type: "err",
-        text: err instanceof Error ? err.message : "Could not redeem promo code.",
+        text: err instanceof Error ? err.message : "Invalid promo code.",
       });
     } finally {
       setRedeeming(false);
@@ -113,128 +129,86 @@ export function BillingSettingsPanel() {
     return (
       <div className={cardClass}>
         <div className="space-y-3">
-          <Skeleton resolvedTheme={resolvedTheme} className="h-5 w-36" />
-          <Skeleton resolvedTheme={resolvedTheme} className="h-10 w-28" />
-          <Skeleton resolvedTheme={resolvedTheme} className="h-4 w-64" />
+          <Skeleton resolvedTheme={resolvedTheme} className="h-5 w-32" />
+          <Skeleton resolvedTheme={resolvedTheme} className="h-9 w-24" />
+          <Skeleton resolvedTheme={resolvedTheme} className="h-2.5 w-full" />
         </div>
       </div>
     );
   }
 
+  const total = wallet?.total_credits ?? 0;
+  const monthlyBase = Math.max(1, wallet?.monthly_free_amount ?? 100);
+  const progressPct = Math.min(100, Math.round((total / monthlyBase) * 100));
+
   return (
     <div className="space-y-4">
-      {/* Credit Balance Overview */}
+      {/* Plan & Balance */}
       <div className={cardClass}>
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p
-              className={`text-[12px] font-medium uppercase tracking-wider ${
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Coins className="size-4 text-[#f59e0b]" />
+            <h2
+              className={`text-[15px] font-semibold ${
+                isLight ? "text-[#111827]" : "text-white"
+              }`}
+            >
+              Your Balance
+            </h2>
+          </div>
+          <span
+            className={`rounded-full border px-2.5 py-0.5 text-[11.5px] font-medium ${
+              isLight
+                ? "bg-[#f0fdfa] border-[#ccfbf1] text-[#0f766e]"
+                : "bg-[#132221] border-[#1f3b38] text-[#2dd4bf]"
+            }`}
+          >
+            Free Plan
+          </span>
+        </div>
+
+        <div className="mt-4 flex items-baseline justify-between gap-3">
+          <div className="flex items-baseline gap-2">
+            <span
+              className={`text-[32px] font-bold tracking-tight tabular-nums ${
+                isLight ? "text-[#111827]" : "text-white"
+              }`}
+            >
+              {total}
+            </span>
+            <span
+              className={`text-[13.5px] ${
                 isLight ? "text-[#6b7280]" : "text-[#8b949e]"
               }`}
             >
-              Available Credits
-            </p>
-            <div className="mt-1.5 flex items-baseline gap-2.5">
-              <span
-                className={`text-[34px] font-bold tracking-tight tabular-nums ${
-                  isLight ? "text-[#111827]" : "text-white"
-                }`}
-              >
-                {wallet?.total_credits ?? 0}
-              </span>
-              <span
-                className={`text-[13.5px] ${
-                  isLight ? "text-[#6b7280]" : "text-[#8b949e]"
-                }`}
-              >
-                credits
-              </span>
-            </div>
+              credits remaining
+            </span>
           </div>
 
           {wallet && (
-            <div
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-medium ${
-                isLight
-                  ? "bg-white border-[#e5e7eb] text-[#374151]"
-                  : "bg-[#1a1d21] border-[#272a2e] text-[#cbd5e1]"
+            <span
+              className={`text-[12.5px] ${
+                isLight ? "text-[#6b7280]" : "text-[#8b949e]"
               }`}
             >
-              <RefreshCw className="size-3 text-[#0d9488]" />
-              <span>Resets {formatResetDate(wallet.free_reset_at)}</span>
-            </div>
+              Resets {formatResetDate(wallet.free_reset_at)}
+            </span>
           )}
         </div>
 
-        {/* 3-Bucket Breakdown */}
-        {wallet && (
-          <div className="mt-5 grid grid-cols-3 gap-2.5">
-            {[
-              {
-                label: "Monthly free",
-                value: wallet.free_credits,
-                sub: `of ${wallet.monthly_free_amount}`,
-              },
-              {
-                label: "Promo",
-                value: wallet.promo_credits,
-                sub: wallet.promo_expires_at
-                  ? `Exp ${formatResetDate(wallet.promo_expires_at)}`
-                  : "Bonus",
-              },
-              {
-                label: "Purchased",
-                value: wallet.purchased_credits,
-                sub: "Never expires",
-              },
-            ].map((b) => (
-              <div
-                key={b.label}
-                className={`rounded-xl border px-3.5 py-3 ${
-                  isLight
-                    ? "bg-white border-[#e5e7eb]"
-                    : "bg-[#101214] border-[#232528]"
-                }`}
-              >
-                <p
-                  className={`text-[11.5px] font-medium ${
-                    isLight ? "text-[#6b7280]" : "text-[#8b949e]"
-                  }`}
-                >
-                  {b.label}
-                </p>
-                <p
-                  className={`mt-1 text-[19px] font-semibold tabular-nums ${
-                    isLight ? "text-[#111827]" : "text-white"
-                  }`}
-                >
-                  {b.value}
-                </p>
-                <p
-                  className={`mt-0.5 text-[11px] truncate ${
-                    isLight ? "text-[#9ca3af]" : "text-[#6e7681]"
-                  }`}
-                >
-                  {b.sub}
-                </p>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {wallet && (
-          <p
-            className={`mt-4 text-[12.5px] ${
-              isLight ? "text-[#6b7280]" : "text-[#8b949e]"
-            }`}
-          >
-            Fast research uses <strong className={isLight ? "text-[#111827]" : "text-white"}>{wallet.cost_fast_query} credit</strong> · Deep research uses{" "}
-            <strong className={isLight ? "text-[#111827]" : "text-white"}>{wallet.cost_deep_query} credits</strong>. Failed or empty searches cost 0 credits.
-          </p>
-        )}
+        <div
+          className={`mt-3 h-2 w-full rounded-full overflow-hidden ${
+            isLight ? "bg-[#e5e7eb]" : "bg-[#23262b]"
+          }`}
+        >
+          <div
+            className="h-full rounded-full bg-[#0d9488] transition-all duration-300"
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
       </div>
 
-      {/* Redeem Promo Code */}
+      {/* Promo Code */}
       <div className={cardClass}>
         <div className="flex items-center gap-2">
           <Gift className="size-4 text-[#0d9488]" />
@@ -243,18 +217,11 @@ export function BillingSettingsPanel() {
               isLight ? "text-[#111827]" : "text-white"
             }`}
           >
-            Redeem Promo Code
+            Promo Code
           </h2>
         </div>
-        <p
-          className={`mt-1 text-[13px] ${
-            isLight ? "text-[#6b7280]" : "text-[#8b949e]"
-          }`}
-        >
-          Have a launch or holiday promo code? Enter it below to add bonus credits instantly.
-        </p>
 
-        <form onSubmit={handleRedeem} className="mt-3.5 flex gap-2">
+        <form onSubmit={handleRedeem} className="mt-3 flex gap-2">
           <input
             type="text"
             value={promoCode}
@@ -272,7 +239,7 @@ export function BillingSettingsPanel() {
             disabled={!promoCode.trim() || redeeming}
             className="rounded-xl bg-[#0d9488] hover:bg-[#0f766e] disabled:opacity-50 text-white text-[13.5px] font-medium px-4 py-2 transition-colors cursor-pointer shrink-0"
           >
-            {redeeming ? "Applying..." : "Redeem"}
+            {redeeming ? "Applying..." : "Apply"}
           </button>
         </form>
 
@@ -294,7 +261,7 @@ export function BillingSettingsPanel() {
         )}
       </div>
 
-      {/* Active Credit Packages (only rendered when Admin activates packages / holiday offers) */}
+      {/* Credit Packages (shown automatically when active packages/holiday offers exist) */}
       {packages.length > 0 && (
         <div className={cardClass}>
           <div className="flex items-center gap-2">
@@ -330,11 +297,6 @@ export function BillingSettingsPanel() {
                   </div>
                   <p className="mt-1 text-[20px] font-bold tabular-nums">
                     {pkg.total_credits} credits
-                    {pkg.bonus_credits > 0 && (
-                      <span className="ml-1.5 text-[12px] font-medium text-[#0d9488]">
-                        (+{pkg.bonus_credits} bonus)
-                      </span>
-                    )}
                   </p>
                 </div>
                 <div className="flex items-baseline gap-2 text-[13.5px] font-medium">
@@ -352,7 +314,7 @@ export function BillingSettingsPanel() {
         </div>
       )}
 
-      {/* Recent Activity Ledger */}
+      {/* Billing History */}
       {transactions.length > 0 && (
         <div className={cardClass}>
           <h2
@@ -360,9 +322,13 @@ export function BillingSettingsPanel() {
               isLight ? "text-[#111827]" : "text-white"
             }`}
           >
-            Recent Credit Activity
+            History
           </h2>
-          <div className="mt-3 divide-y divide-[#e5e7eb]/60 dark:divide-[#232528]">
+          <div
+            className={`mt-3 divide-y ${
+              isLight ? "divide-[#e5e7eb]" : "divide-[#232528]"
+            }`}
+          >
             {transactions.slice(0, 10).map((tx) => (
               <div
                 key={tx.id}
@@ -374,7 +340,7 @@ export function BillingSettingsPanel() {
                       isLight ? "text-[#111827]" : "text-[#e6edf3]"
                     }`}
                   >
-                    {tx.note || tx.reason}
+                    {formatTxLabel(tx)}
                   </p>
                   <p
                     className={`text-[11.5px] ${
