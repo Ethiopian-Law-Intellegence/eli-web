@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Check, Coins, Gift, Sparkles } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Check, Coins, Gift, Sparkles } from "lucide-react";
 import {
   fetchCreditPackages,
   fetchCreditTransactions,
@@ -205,6 +206,20 @@ export function BillingSettingsPanel() {
             className="h-full rounded-full bg-[#0d9488] transition-all duration-300"
             style={{ width: `${progressPct}%` }}
           />
+        </div>
+
+        <div className="mt-3.5 flex justify-end">
+          <Link
+            href="/settings/billing/how-credits-work"
+            className={`inline-flex items-center gap-1 text-[12.5px] font-medium transition-colors ${
+              isLight
+                ? "text-[#0f766e] hover:text-[#0d9488]"
+                : "text-[#2dd4bf] hover:text-[#5eead4]"
+            }`}
+          >
+            <span>How credits work</span>
+            <ArrowRight className="size-3.5" />
+          </Link>
         </div>
       </div>
 
