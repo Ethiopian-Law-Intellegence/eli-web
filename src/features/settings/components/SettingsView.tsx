@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowLeft,
+  Coins,
   Globe,
   LogOut,
   Send,
@@ -20,9 +21,10 @@ import { useAuth } from "@/features/auth/context/AuthContext";
 import { SharedLinksManager } from "@/features/settings/components/SharedLinksManager";
 import { GeneralSettingsPanel } from "@/features/settings/components/GeneralSettingsPanel";
 import { AccountSettingsPanel } from "@/features/settings/components/AccountSettingsPanel";
+import { BillingSettingsPanel } from "@/features/settings/components/BillingSettingsPanel";
 
 export type { ThemeMode };
-export type SettingsTab = "general" | "accounts" | "shared";
+export type SettingsTab = "general" | "accounts" | "billing" | "shared";
 
 /**
  * Persistent Settings Sub-Layout (keeps Settings title + General/Account/Billing sub-sidebar mounted across tabs)
@@ -103,6 +105,8 @@ export function SettingsSubLayout({
   const activeSection: SettingsTab =
     pathname.includes("/account")
       ? "accounts"
+      : pathname.includes("/billing")
+      ? "billing"
       : pathname.includes("/shared")
       ? "shared"
       : "general";
@@ -172,7 +176,7 @@ export function SettingsSubLayout({
         <div className="mt-5 md:mt-6 flex flex-col md:flex-row gap-5 md:gap-8 items-start">
           {/* Mobile Segmented Tab Bar / Desktop Sticky Left Sub-Navigation */}
           <nav
-            className={`w-full md:w-[196px] shrink-0 md:sticky md:top-2 self-start grid grid-cols-3 gap-1 p-1 rounded-xl md:p-0 md:rounded-none md:bg-transparent md:flex md:flex-col md:space-y-1 md:gap-0 ${
+            className={`w-full md:w-[196px] shrink-0 md:sticky md:top-2 self-start grid grid-cols-4 gap-1 p-1 rounded-xl md:p-0 md:rounded-none md:bg-transparent md:flex md:flex-col md:space-y-1 md:gap-0 ${
               isLight ? "bg-[#f3f4f6]" : "bg-[#15171a]"
             }`}
           >
@@ -194,13 +198,22 @@ export function SettingsSubLayout({
               <span>Account</span>
             </Link>
 
+            {/* Credits -> /settings/billing */}
+            <Link
+              href="/settings/billing"
+              className={navLinkClass(activeSection === "billing")}
+            >
+              <Coins className="size-[16px] md:size-[17px] shrink-0" />
+              <span>Credits</span>
+            </Link>
+
             {/* Shared links -> /settings/shared */}
             <Link
               href="/settings/shared"
               className={navLinkClass(activeSection === "shared")}
             >
               <Globe className="size-[16px] md:size-[17px] shrink-0" />
-              <span className="truncate">Shared links</span>
+              <span className="truncate">Shared</span>
             </Link>
 
             {/* Desktop-only Divider + Sign out / Sign in */}
@@ -267,6 +280,10 @@ export function SettingsTabContent({
 
   if (activeSection === "accounts") {
     return <AccountSettingsPanel />;
+  }
+
+  if (activeSection === "billing") {
+    return <BillingSettingsPanel />;
   }
 
   return null;

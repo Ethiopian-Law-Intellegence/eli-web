@@ -7,4 +7,5 @@ export * from "./api/config";
 export * from "./api/types";
 export * from "./api/research";
 export * from "./api/auth";
+export * from "./api/credits";
 export * from "./api/shares";

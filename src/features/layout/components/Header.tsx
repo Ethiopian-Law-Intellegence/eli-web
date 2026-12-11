@@ -1,8 +1,10 @@
 "use client";
 
-import React from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  Coins,
   LogOut,
   Menu,
   Send,
@@ -10,6 +12,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useAuth } from "@/features/auth/context/AuthContext";
+import { fetchCreditWallet } from "@/lib/eli-api";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -34,6 +37,31 @@ export function Header({
   const isLight = resolvedTheme === "light";
   const router = useRouter();
   const { user, authenticated, loading, openLoginModal, logout } = useAuth();
+  const [creditBalance, setCreditBalance] = useState<number | null>(null);
+
+  const loadCredits = useCallback(async () => {
+    if (!authenticated) {
+      setCreditBalance(null);
+      return;
+    }
+    const wallet = await fetchCreditWallet();
+    if (wallet) {
+      setCreditBalance(wallet.total_credits);
+    }
+  }, [authenticated]);
+
+  useEffect(() => {
+    loadCredits();
+    const handler = () => {
+      loadCredits();
+    };
+    window.addEventListener("seber-credits-updated", handler);
+    window.addEventListener("eli-history-updated", handler);
+    return () => {
+      window.removeEventListener("seber-credits-updated", handler);
+      window.removeEventListener("eli-history-updated", handler);
+    };
+  }, [loadCredits]);
 
   const initials = (user?.full_name || "U")
     .split(/\s+/)
@@ -80,8 +108,22 @@ export function Header({
         )}
       </div>
 
-      {/* Right (Mobile & Desktop): Profile Avatar Dropdown / Sign In only (no credit or notification icons) */}
+      {/* Right (Mobile & Desktop): Credit Balance Pill + Profile Avatar Dropdown / Sign In */}
       <div className="flex items-center gap-2.5 shrink-0">
+        {!loading && authenticated && creditBalance !== null && (
+          <Link
+            href="/settings/billing"
+            title="View credits and redeem promo codes"
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-semibold tabular-nums transition-colors ${
+              isLight
+                ? "bg-[#f8f9fa] border-[#e2e8f0] text-[#111827] hover:border-[#0d9488]"
+                : "bg-[#16181a] border-[#26292e] text-white hover:border-[#2dd4bf]"
+            }`}
+          >
+            <Coins className="size-3.5 text-[#f59e0b] shrink-0" />
+            <span>{creditBalance}</span>
+          </Link>
+        )}
         {!loading &&
           (authenticated && user ? (
             <DropdownMenu>
