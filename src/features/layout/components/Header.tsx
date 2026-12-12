@@ -115,12 +115,28 @@ export function Header({
             href="/settings/billing"
             title="Billing"
             className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-semibold tabular-nums transition-colors ${
-              isLight
+              creditBalance === 0
+                ? isLight
+                  ? "bg-red-50 border-red-200 text-red-700 hover:border-red-300"
+                  : "bg-red-950/40 border-red-900/70 text-red-300 hover:border-red-700"
+                : creditBalance <= 10
+                ? isLight
+                  ? "bg-amber-50 border-amber-200 text-amber-800 hover:border-amber-300"
+                  : "bg-amber-950/35 border-amber-900/60 text-amber-300 hover:border-amber-700"
+                : isLight
                 ? "bg-[#f8f9fa] border-[#e2e8f0] text-[#111827] hover:border-[#0d9488]"
                 : "bg-[#16181a] border-[#26292e] text-white hover:border-[#2dd4bf]"
             }`}
           >
-            <Coins className="size-3.5 text-[#f59e0b] shrink-0" />
+            <Coins
+              className={`size-3.5 shrink-0 ${
+                creditBalance === 0
+                  ? "text-red-500"
+                  : creditBalance <= 10
+                  ? "text-amber-500"
+                  : "text-[#f59e0b]"
+              }`}
+            />
             <span>{creditBalance}</span>
           </Link>
         )}

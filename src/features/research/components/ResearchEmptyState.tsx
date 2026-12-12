@@ -2,6 +2,7 @@
 
 import React from "react";
 import type { CorpusDocumentItem, ResearchMode } from "@/lib/eli-api";
+import { CreditLimitCard } from "./CreditLimitCard";
 import { ResearchInputBox } from "./ResearchInputBox";
 import { SuggestionChips } from "./SuggestionChips";
 
@@ -14,6 +15,9 @@ interface ResearchEmptyStateProps {
   onModeChange?: (mode: ResearchMode) => void;
   attachedDocs?: CorpusDocumentItem[];
   onAttachedDocsChange?: (docs: CorpusDocumentItem[]) => void;
+  creditBlockVariant?: "out_of_credits" | "deep_needs_more" | null;
+  creditResetDateIso?: string | null;
+  onSwitchToFast?: () => void;
   resolvedTheme?: "dark" | "light";
 }
 
@@ -26,6 +30,9 @@ export function ResearchEmptyState({
   onModeChange,
   attachedDocs = [],
   onAttachedDocsChange,
+  creditBlockVariant = null,
+  creditResetDateIso = null,
+  onSwitchToFast,
   resolvedTheme = "light",
 }: ResearchEmptyStateProps) {
   const isLight = resolvedTheme === "light";
@@ -49,20 +56,29 @@ export function ResearchEmptyState({
       </p>
 
       <div className="mt-6 sm:mt-8 w-full text-left">
-        <ResearchInputBox
-          value={inputQuery}
-          onChange={onInputChange}
-          onSubmit={onSubmit}
-          mode={mode}
-          onModeChange={onModeChange}
-          attachedDocs={attachedDocs}
-          onAttachedDocsChange={onAttachedDocsChange}
-          placeholder="Ask in Amharic or English, or type @ to cite a law..."
-          resolvedTheme={resolvedTheme}
-        />
+        {creditBlockVariant ? (
+          <CreditLimitCard
+            variant={creditBlockVariant}
+            resetDateIso={creditResetDateIso}
+            onSwitchToFast={onSwitchToFast}
+            resolvedTheme={resolvedTheme}
+          />
+        ) : (
+          <ResearchInputBox
+            value={inputQuery}
+            onChange={onInputChange}
+            onSubmit={onSubmit}
+            mode={mode}
+            onModeChange={onModeChange}
+            attachedDocs={attachedDocs}
+            onAttachedDocsChange={onAttachedDocsChange}
+            placeholder="Ask in Amharic or English, or type @ to cite a law..."
+            resolvedTheme={resolvedTheme}
+          />
+        )}
       </div>
 
-      {onSelectQuery && (
+      {onSelectQuery && !creditBlockVariant && (
         <div className="mt-5 sm:mt-6 w-full">
           <SuggestionChips
             onSelectQuery={onSelectQuery}

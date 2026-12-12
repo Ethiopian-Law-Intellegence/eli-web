@@ -2,14 +2,12 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, Coins, Gift, Sparkles } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import {
   fetchCreditPackages,
-  fetchCreditTransactions,
   fetchCreditWallet,
   redeemPromoCode,
   type CreditPackageItem,
-  type CreditTransactionItem,
   type CreditWalletSummary,
 } from "@/lib/eli-api";
 import { useEliTheme } from "@/features/settings/hooks/useEliTheme";
@@ -27,39 +25,9 @@ function formatResetDate(iso: string): string {
   }
 }
 
-function formatTxDate(iso: string): string {
-  try {
-    return new Date(iso).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-    });
-  } catch {
-    return "";
-  }
-}
-
-function formatTxLabel(tx: CreditTransactionItem): string {
-  switch (tx.reason) {
-    case "research_fast":
-      return "Legal research";
-    case "research_deep":
-      return "Deep research";
-    case "monthly_grant":
-    case "monthly_reset":
-      return "Monthly credits";
-    case "promo_redeem":
-      return tx.note || "Promo code";
-    case "promo_expired":
-      return "Expired bonus credits";
-    default:
-      return tx.note || "Credit update";
-  }
-}
-
 export function BillingSettingsPanel() {
   const { isLight, resolvedTheme } = useEliTheme();
   const [wallet, setWallet] = useState<CreditWalletSummary | null>(null);
-  const [transactions, setTransactions] = useState<CreditTransactionItem[]>([]);
   const [packages, setPackages] = useState<CreditPackageItem[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -72,13 +40,11 @@ export function BillingSettingsPanel() {
 
   const loadAll = useCallback(async () => {
     try {
-      const [w, txs, pkgs] = await Promise.all([
+      const [w, pkgs] = await Promise.all([
         fetchCreditWallet(),
-        fetchCreditTransactions(15),
         fetchCreditPackages(),
       ]);
       setWallet(w);
-      setTransactions(txs);
       setPackages(pkgs);
     } finally {
       setLoading(false);
@@ -110,29 +76,25 @@ export function BillingSettingsPanel() {
       if (res.wallet) setWallet(res.wallet);
       setPromoMsg({ type: "ok", text: res.message });
       loadAll();
-    } catch (err) {
+    } catch {
       setPromoMsg({
         type: "err",
-        text: err instanceof Error ? err.message : "Invalid promo code.",
+        text: "This promo code is invalid or expired.",
       });
     } finally {
       setRedeeming(false);
     }
   };
 
-  const cardClass = `rounded-2xl border p-5 sm:p-6 ${
-    isLight
-      ? "border-[#eceef1] bg-[#f9fafb]"
-      : "border-[#232528] bg-[#141618]"
-  }`;
+  const dividerClass = isLight ? "border-[#e5e7eb]" : "border-[#232528]";
 
   if (loading) {
     return (
-      <div className={cardClass}>
+      <div className="space-y-6 pt-1">
         <div className="space-y-3">
-          <Skeleton resolvedTheme={resolvedTheme} className="h-5 w-32" />
-          <Skeleton resolvedTheme={resolvedTheme} className="h-9 w-24" />
-          <Skeleton resolvedTheme={resolvedTheme} className="h-2.5 w-full" />
+          <Skeleton resolvedTheme={resolvedTheme} className="h-4 w-24" />
+          <Skeleton resolvedTheme={resolvedTheme} className="h-9 w-36" />
+          <Skeleton resolvedTheme={resolvedTheme} className="h-1.5 w-full" />
         </div>
       </div>
     );
@@ -140,38 +102,49 @@ export function BillingSettingsPanel() {
 
   const total = wallet?.total_credits ?? 0;
   const monthlyBase = Math.max(1, wallet?.monthly_free_amount ?? 100);
+  const bonusAndPurchased =
+    (wallet?.promo_credits ?? 0) + (wallet?.purchased_credits ?? 0);
   const progressPct = Math.min(100, Math.round((total / monthlyBase) * 100));
 
   return (
-    <div className="space-y-4">
+    <div className={`divide-y ${dividerClass}`}>
       {/* Plan & Balance */}
-      <div className={cardClass}>
+      <section className="pb-7">
         <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Coins className="size-4 text-[#f59e0b]" />
+          <div>
+            <p
+              className={`text-[12px] font-medium uppercase tracking-wider ${
+                isLight ? "text-[#6b7280]" : "text-[#8b949e]"
+              }`}
+            >
+              Current Plan
+            </p>
             <h2
-              className={`text-[15px] font-semibold ${
+              className={`mt-1 text-[18px] font-semibold tracking-tight ${
                 isLight ? "text-[#111827]" : "text-white"
               }`}
             >
-              Your Balance
+              Free Plan
             </h2>
           </div>
-          <span
-            className={`rounded-full border px-2.5 py-0.5 text-[11.5px] font-medium ${
+
+          <Link
+            href="/settings/billing/how-credits-work"
+            className={`inline-flex items-center gap-1 text-[13px] font-medium transition-colors ${
               isLight
-                ? "bg-[#f0fdfa] border-[#ccfbf1] text-[#0f766e]"
-                : "bg-[#132221] border-[#1f3b38] text-[#2dd4bf]"
+                ? "text-[#0f766e] hover:text-[#0d9488]"
+                : "text-[#2dd4bf] hover:text-[#5eead4]"
             }`}
           >
-            Free Plan
-          </span>
+            <span>How credits work</span>
+            <ArrowRight className="size-3.5" />
+          </Link>
         </div>
 
-        <div className="mt-4 flex items-baseline justify-between gap-3">
+        <div className="mt-6 flex items-baseline justify-between gap-3">
           <div className="flex items-baseline gap-2">
             <span
-              className={`text-[32px] font-bold tracking-tight tabular-nums ${
+              className={`text-[34px] font-semibold tracking-tight tabular-nums leading-none ${
                 isLight ? "text-[#111827]" : "text-white"
               }`}
             >
@@ -182,7 +155,7 @@ export function BillingSettingsPanel() {
                 isLight ? "text-[#6b7280]" : "text-[#8b949e]"
               }`}
             >
-              credits remaining
+              credits available
             </span>
           </div>
 
@@ -198,55 +171,65 @@ export function BillingSettingsPanel() {
         </div>
 
         <div
-          className={`mt-3 h-2 w-full rounded-full overflow-hidden ${
+          className={`mt-3.5 h-1.5 w-full rounded-full overflow-hidden ${
             isLight ? "bg-[#e5e7eb]" : "bg-[#23262b]"
           }`}
         >
           <div
-            className="h-full rounded-full bg-[#0d9488] transition-all duration-300"
+            className={`h-full rounded-full transition-all duration-300 ${
+              total === 0
+                ? "bg-red-500"
+                : total <= 10
+                ? "bg-amber-500"
+                : "bg-[#0d9488]"
+            }`}
             style={{ width: `${progressPct}%` }}
           />
         </div>
 
-        <div className="mt-3.5 flex justify-end">
-          <Link
-            href="/settings/billing/how-credits-work"
-            className={`inline-flex items-center gap-1 text-[12.5px] font-medium transition-colors ${
-              isLight
-                ? "text-[#0f766e] hover:text-[#0d9488]"
-                : "text-[#2dd4bf] hover:text-[#5eead4]"
+        {wallet && bonusAndPurchased > 0 && (
+          <p
+            className={`mt-2.5 text-[12.5px] ${
+              isLight ? "text-[#6b7280]" : "text-[#8b949e]"
             }`}
           >
-            <span>How credits work</span>
-            <ArrowRight className="size-3.5" />
-          </Link>
-        </div>
-      </div>
+            {wallet.free_credits} monthly · {bonusAndPurchased} bonus &amp; top-up
+          </p>
+        )}
+      </section>
 
       {/* Promo Code */}
-      <div className={cardClass}>
-        <div className="flex items-center gap-2">
-          <Gift className="size-4 text-[#0d9488]" />
-          <h2
-            className={`text-[15px] font-semibold ${
-              isLight ? "text-[#111827]" : "text-white"
-            }`}
-          >
-            Promo Code
-          </h2>
+      <section className="py-7">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3
+              className={`text-[14.5px] font-semibold ${
+                isLight ? "text-[#111827]" : "text-white"
+              }`}
+            >
+              Promo code
+            </h3>
+            <p
+              className={`mt-0.5 text-[13px] ${
+                isLight ? "text-[#6b7280]" : "text-[#8b949e]"
+              }`}
+            >
+              Apply a promo code to add credits to your balance.
+            </p>
+          </div>
         </div>
 
-        <form onSubmit={handleRedeem} className="mt-3 flex gap-2">
+        <form onSubmit={handleRedeem} className="mt-3.5 flex gap-2 max-w-md">
           <input
             type="text"
             value={promoCode}
             onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
-            placeholder="Enter promo code"
+            placeholder="Enter code"
             maxLength={64}
             className={`flex-1 rounded-xl border px-3.5 py-2 text-[13.5px] font-mono uppercase tracking-wide outline-none transition-colors ${
               isLight
                 ? "bg-white border-[#d1d5db] text-[#111827] placeholder:text-[#9ca3af] focus:border-[#0d9488]"
-                : "bg-[#101214] border-[#2c3036] text-white placeholder:text-[#6e7681] focus:border-[#2dd4bf]"
+                : "bg-[#141618] border-[#2c3036] text-white placeholder:text-[#6e7681] focus:border-[#2dd4bf]"
             }`}
           />
           <button
@@ -274,21 +257,18 @@ export function BillingSettingsPanel() {
             <span>{promoMsg.text}</span>
           </p>
         )}
-      </div>
+      </section>
 
-      {/* Credit Packages (shown automatically when active packages/holiday offers exist) */}
+      {/* Credit Packages (automatically shown when active packages/holiday offers exist) */}
       {packages.length > 0 && (
-        <div className={cardClass}>
-          <div className="flex items-center gap-2">
-            <Sparkles className="size-4 text-[#0d9488]" />
-            <h2
-              className={`text-[15px] font-semibold ${
-                isLight ? "text-[#111827]" : "text-white"
-              }`}
-            >
-              Credit Packages
-            </h2>
-          </div>
+        <section className="pt-7">
+          <h3
+            className={`text-[14.5px] font-semibold ${
+              isLight ? "text-[#111827]" : "text-white"
+            }`}
+          >
+            Top-up packages
+          </h3>
           <div className="mt-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3">
             {packages.map((pkg) => (
               <div
@@ -296,26 +276,42 @@ export function BillingSettingsPanel() {
                 className={`rounded-xl border p-4 flex flex-col justify-between gap-2 ${
                   isLight
                     ? "bg-white border-[#e5e7eb]"
-                    : "bg-[#101214] border-[#232528]"
+                    : "bg-[#141618] border-[#232528]"
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[14px] font-semibold">
+                    <span
+                      className={`text-[14px] font-semibold ${
+                        isLight ? "text-[#111827]" : "text-white"
+                      }`}
+                    >
                       {pkg.name_en}
                     </span>
                     {pkg.badge && (
-                      <span className="rounded-full bg-[#f0fdfa] border border-[#ccfbf1] text-[#0f766e] text-[10.5px] font-semibold px-2 py-0.5">
+                      <span
+                        className={`rounded-full border text-[10.5px] font-semibold px-2 py-0.5 ${
+                          isLight
+                            ? "bg-[#f0fdfa] border-[#ccfbf1] text-[#0f766e]"
+                            : "bg-[#132221] border-[#1f3b38] text-[#2dd4bf]"
+                        }`}
+                      >
                         {pkg.badge}
                       </span>
                     )}
                   </div>
-                  <p className="mt-1 text-[20px] font-bold tabular-nums">
+                  <p
+                    className={`mt-1.5 text-[20px] font-semibold tabular-nums ${
+                      isLight ? "text-[#111827]" : "text-white"
+                    }`}
+                  >
                     {pkg.total_credits} credits
                   </p>
                 </div>
                 <div className="flex items-baseline gap-2 text-[13.5px] font-medium">
-                  <span>{pkg.price_etb.toLocaleString()} ETB</span>
+                  <span className={isLight ? "text-[#111827]" : "text-[#e6edf3]"}>
+                    {pkg.price_etb.toLocaleString()} ETB
+                  </span>
                   {pkg.original_price_etb &&
                     pkg.original_price_etb > pkg.price_etb && (
                       <span className="text-[12px] line-through opacity-55">
@@ -326,60 +322,7 @@ export function BillingSettingsPanel() {
               </div>
             ))}
           </div>
-        </div>
-      )}
-
-      {/* Billing History */}
-      {transactions.length > 0 && (
-        <div className={cardClass}>
-          <h2
-            className={`text-[15px] font-semibold ${
-              isLight ? "text-[#111827]" : "text-white"
-            }`}
-          >
-            History
-          </h2>
-          <div
-            className={`mt-3 divide-y ${
-              isLight ? "divide-[#e5e7eb]" : "divide-[#232528]"
-            }`}
-          >
-            {transactions.slice(0, 10).map((tx) => (
-              <div
-                key={tx.id}
-                className="py-2.5 flex items-center justify-between gap-3 text-[13px]"
-              >
-                <div className="min-w-0">
-                  <p
-                    className={`font-medium truncate ${
-                      isLight ? "text-[#111827]" : "text-[#e6edf3]"
-                    }`}
-                  >
-                    {formatTxLabel(tx)}
-                  </p>
-                  <p
-                    className={`text-[11.5px] ${
-                      isLight ? "text-[#6b7280]" : "text-[#8b949e]"
-                    }`}
-                  >
-                    {formatTxDate(tx.created_at)}
-                  </p>
-                </div>
-                <span
-                  className={`font-semibold tabular-nums shrink-0 ${
-                    tx.delta >= 0
-                      ? "text-[#0d9488]"
-                      : isLight
-                      ? "text-[#4b5563]"
-                      : "text-[#9ca3af]"
-                  }`}
-                >
-                  {tx.delta >= 0 ? `+${tx.delta}` : tx.delta}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
+        </section>
       )}
     </div>
   );

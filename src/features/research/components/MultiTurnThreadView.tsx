@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect, useCallback, useMemo } from "react"
 import { useRouter } from "next/navigation";
 import { ArrowDown, Share2 } from "lucide-react";
 import { ShareResearchModal } from "@/features/research/components/ShareResearchModal";
+import { CreditLimitCard } from "@/features/research/components/CreditLimitCard";
 import { ResearchEmptyState } from "@/features/research/components/ResearchEmptyState";
 import { ResearchInputBox } from "@/features/research/components/ResearchInputBox";
 import { loadCorpusDocsOnce } from "@/features/research/components/LawPickerCommand";
@@ -23,11 +24,13 @@ import {
 import {
   clearPendingNewSession,
   consumePendingResearchDraft,
+  fetchCreditWallet,
   fetchSessionShare,
   setPendingNewSession,
   streamResearchAnswer,
   undoSessionTurns,
   type CorpusDocumentItem,
+  type CreditWalletSummary,
   type LegalAnswer,
   type ResearchMode,
   type RetrievedPassage,
@@ -106,6 +109,39 @@ export function MultiTurnThreadView({
   const [activeShare, setActiveShare] = useState<SharedResearchLinkItem | null>(
     null
   );
+  const [creditWallet, setCreditWallet] = useState<CreditWalletSummary | null>(
+    null
+  );
+
+  useEffect(() => {
+    if (!authenticated) {
+      setCreditWallet(null);
+      return;
+    }
+    let cancelled = false;
+    const refresh = () => {
+      fetchCreditWallet().then((w) => {
+        if (!cancelled) setCreditWallet(w);
+      });
+    };
+    refresh();
+    window.addEventListener("seber-credits-updated", refresh);
+    window.addEventListener("eli-history-updated", refresh);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("seber-credits-updated", refresh);
+      window.removeEventListener("eli-history-updated", refresh);
+    };
+  }, [authenticated]);
+
+  const creditBlockVariant: "out_of_credits" | "deep_needs_more" | null =
+    authenticated && creditWallet && creditWallet.credits_enabled
+      ? creditWallet.total_credits < creditWallet.cost_fast_query
+        ? "out_of_credits"
+        : mode === "deep" && creditWallet.total_credits < creditWallet.cost_deep_query
+        ? "deep_needs_more"
+        : null
+      : null;
 
   useEffect(() => {
     if (!sessionId) {
@@ -346,6 +382,9 @@ export function MultiTurnThreadView({
       );
       return;
     }
+    if (creditBlockVariant) {
+      return;
+    }
 
     const docCodes =
       attachedDocs.length > 0
@@ -461,6 +500,9 @@ export function MultiTurnThreadView({
             onModeChange={setMode}
             attachedDocs={attachedDocs}
             onAttachedDocsChange={setAttachedDocs}
+            creditBlockVariant={creditBlockVariant}
+            creditResetDateIso={creditWallet?.free_reset_at ?? null}
+            onSwitchToFast={() => setMode("fast")}
             resolvedTheme={resolvedTheme}
           />
         </div>
@@ -621,6 +663,13 @@ export function MultiTurnThreadView({
                 </button>
               </div>
             </div>
+          ) : creditBlockVariant && !isAnyStreaming ? (
+            <CreditLimitCard
+              variant={creditBlockVariant}
+              resetDateIso={creditWallet?.free_reset_at ?? null}
+              onSwitchToFast={() => setMode("fast")}
+              resolvedTheme={resolvedTheme}
+            />
           ) : (
             <ResearchInputBox
               value={inputQuery}
