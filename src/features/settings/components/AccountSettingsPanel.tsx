@@ -180,6 +180,29 @@ export function AccountSettingsPanel() {
                 />
               </div>
             )}
+
+            {user.phone_number && (
+              <div>
+                <label
+                  className={`block text-[13.5px] font-medium mb-1.5 ${
+                    isLight ? "text-[#374151]" : "text-[#d1d5db]"
+                  }`}
+                >
+                  Phone number
+                </label>
+                <input
+                  type="text"
+                  value={user.phone_number}
+                  disabled
+                  readOnly
+                  className={`w-full rounded-xl border px-3.5 py-2.5 text-[14px] opacity-75 cursor-not-allowed ${
+                    isLight
+                      ? "border-[#eaecf0] bg-[#f3f4f6] text-[#6b7280]"
+                      : "border-[#272a2e] bg-[#101214] text-[#8b949e]"
+                  }`}
+                />
+              </div>
+            )}
           </div>
 
           <div className="mt-6 flex justify-end">
