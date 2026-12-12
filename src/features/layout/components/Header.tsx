@@ -4,13 +4,13 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Coins,
   LogOut,
   Menu,
   Send,
   Settings,
   ShieldCheck,
 } from "lucide-react";
+import { CreditIcon } from "@/components/icons/CreditIcon";
 import { useAuth } from "@/features/auth/context/AuthContext";
 import { fetchCreditWallet } from "@/lib/eli-api";
 import {
@@ -128,8 +128,8 @@ export function Header({
                 : "bg-[#16181a] border-[#26292e] text-white hover:border-[#2dd4bf]"
             }`}
           >
-            <Coins
-              className={`size-3.5 shrink-0 ${
+            <CreditIcon
+              className={`size-4 shrink-0 ${
                 creditBalance === 0
                   ? "text-red-500"
                   : creditBalance <= 10
