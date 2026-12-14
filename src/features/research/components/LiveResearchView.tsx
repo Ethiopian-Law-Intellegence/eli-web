@@ -686,14 +686,14 @@ export function LiveResearchView({
                 key={key}
                 type="button"
                 onClick={() => openCitationEvidence(cit)}
-                className={`text-left rounded-xl border p-3.5 transition-colors cursor-pointer ${
+                className={`w-full min-w-0 overflow-hidden text-left rounded-xl border p-3.5 transition-colors cursor-pointer ${
                   isLight
                     ? "border-[#e2e8f0] bg-[#f8f9fa] hover:border-[#0d9488] hover:bg-white"
                     : "border-[#232528] bg-[#16181a] hover:border-[#2dd4bf]"
                 }`}
               >
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="flex items-center gap-2 min-w-0">
+                <div className="flex items-center justify-between gap-2 min-w-0">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
                     <span className="inline-flex items-center justify-center size-5 rounded-md bg-[#0d9488] text-white text-[11px] font-bold shrink-0">
                       {cit.citation_index}
                     </span>
@@ -706,7 +706,7 @@ export function LiveResearchView({
                     </span>
                   </div>
                   <span
-                    className={`text-[10.5px] font-semibold px-2 py-0.5 rounded-full border ${keyciteBadgeClass(
+                    className={`shrink-0 text-[10.5px] font-semibold px-2 py-0.5 rounded-full border ${keyciteBadgeClass(
                       cit.keycite_signal,
                       isLight
                     )}`}
@@ -716,20 +716,21 @@ export function LiveResearchView({
                 </div>
 
                 <div
-                  className={`mt-1 text-[12px] font-mono flex flex-wrap gap-x-3 gap-y-0.5 ${
+                  className={`mt-1.5 text-[12px] font-mono flex items-center gap-x-2 min-w-0 max-w-full ${
                     isLight ? "text-[#64748b]" : "text-[#8b949e]"
                   }`}
                 >
-                  <span>{formatCitationSubtitle(cit, true)}</span>
+                  <span className="shrink-0">{formatCitationSubtitle(cit, true)}</span>
                   {cit.source_pdf_filename && (
-                    <span>
+                    <span className="truncate min-w-0" title={cit.source_pdf_filename}>
                       {cit.source_pdf_filename}
-                      {cit.pdf_page_start != null
-                        ? ` · p. ${cit.pdf_page_start}${
-                            cit.pdf_page_end && cit.pdf_page_end !== cit.pdf_page_start
-                              ? `-${cit.pdf_page_end}`
-                              : ""
-                          }`
+                    </span>
+                  )}
+                  {cit.pdf_page_start != null && (
+                    <span className="shrink-0">
+                      · p. {cit.pdf_page_start}
+                      {cit.pdf_page_end && cit.pdf_page_end !== cit.pdf_page_start
+                        ? `-${cit.pdf_page_end}`
                         : ""}
                     </span>
                   )}
