@@ -203,6 +203,7 @@ export interface StreamHandlers {
   onStatus?: (payload: StreamStatusPayload) => void;
   onPlan?: (payload: StreamPlanPayload) => void;
   onAuthorities?: (payload: StreamAuthoritiesPayload) => void;
+  onDelta?: (payload: { text: string }) => void;
   onAnswer?: (answer: LegalAnswer) => void;
   onDone?: (payload: { session_id: string | null; query_id: string | null }) => void;
   onError?: (message: string) => void;

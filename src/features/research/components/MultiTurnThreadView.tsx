@@ -52,6 +52,7 @@ export interface ThreadTurn extends BranchableNode {
   plan: StreamPlanPayload | null;
   authorities: RetrievedPassage[];
   retrievalMs: number | null;
+  streamedText?: string;
   answer: LegalAnswer | SavedResearchDetail | SessionTurnDetail | null;
   error: string | null;
 }
@@ -243,6 +244,7 @@ export function MultiTurnThreadView({
         plan: null,
         authorities: [],
         retrievalMs: null,
+        streamedText: "",
         answer: null,
         error: null,
       };
@@ -268,6 +270,11 @@ export function MultiTurnThreadView({
                 ...t,
                 authorities: payload.passages,
                 retrievalMs: payload.timings_ms.total_ms,
+              })),
+            onDelta: (payload) =>
+              updateTurn(localId, (t) => ({
+                ...t,
+                streamedText: (t.streamedText || "") + (payload.text || ""),
               })),
             onAnswer: (ans) =>
               updateTurn(localId, (t) => ({
@@ -576,6 +583,7 @@ export function MultiTurnThreadView({
                     statusStep={turn.statusStep}
                     streamedAuthorities={turn.authorities}
                     retrievalMs={turn.retrievalMs}
+                    streamedText={turn.streamedText}
                     answer={turn.answer}
                     error={turn.error}
                     onNewResearch={handleNewResearch}

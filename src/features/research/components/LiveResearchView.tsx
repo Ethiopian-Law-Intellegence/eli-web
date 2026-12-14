@@ -45,6 +45,7 @@ interface LiveResearchViewProps {
   statusStep: StreamStatusPayload | null;
   streamedAuthorities: RetrievedPassage[];
   retrievalMs: number | null;
+  streamedText?: string;
   answer: LegalAnswer | SavedResearchDetail | null;
   error: string | null;
   onNewResearch: () => void;
@@ -107,6 +108,7 @@ export function LiveResearchView({
   statusStep,
   streamedAuthorities,
   retrievalMs,
+  streamedText,
   answer,
   error,
   onNewResearch,
@@ -440,8 +442,12 @@ export function LiveResearchView({
           </div>
         )}
 
-        {/* Active Answer Skeleton while AI is drafting so the user never sees dead blank space */}
-        {isStreaming && passages.length > 0 && !answer?.answer_markdown && !error && (
+        {/* Active Answer Skeleton while AI is drafting before first token arrives */}
+        {isStreaming &&
+          passages.length > 0 &&
+          !streamedText &&
+          !answer?.answer_markdown &&
+          !error && (
           <div className="ml-0 sm:ml-9 pt-2 space-y-2.5 animate-pulse" aria-busy="true">
             <div
               className={`h-3.5 rounded-md w-[88%] ${
@@ -528,6 +534,26 @@ export function LiveResearchView({
               </p>
             )}
           </div>
+        </div>
+      )}
+
+      {/* Live Token-Streamed Draft (shows words immediately as AI generates them) */}
+      {!answer && isStreaming && streamedText && !error && (
+        <div
+          className={`ml-0 sm:ml-9 text-[15px] ${
+            isLight ? "text-[#1f2937]" : "text-[#d1d5db]"
+          }`}
+        >
+          <LegalMarkdown
+            markdown={streamedText}
+            citations={[]}
+            onClickCite={openCitationEvidence}
+            isLight={isLight}
+          />
+          <span
+            aria-hidden="true"
+            className="inline-block w-1.5 h-4 align-middle ml-1 rounded-sm bg-[#0d9488] animate-pulse"
+          />
         </div>
       )}
 

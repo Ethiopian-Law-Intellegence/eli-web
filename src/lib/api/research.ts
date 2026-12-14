@@ -123,6 +123,7 @@ export async function streamResearchAnswer(
         if (eventName === "status") handlers.onStatus?.(parsed);
         else if (eventName === "plan") handlers.onPlan?.(parsed);
         else if (eventName === "authorities") handlers.onAuthorities?.(parsed);
+        else if (eventName === "delta") handlers.onDelta?.(parsed);
         else if (eventName === "answer") handlers.onAnswer?.(parsed);
         else if (eventName === "done") handlers.onDone?.(parsed);
         else if (eventName === "error")
