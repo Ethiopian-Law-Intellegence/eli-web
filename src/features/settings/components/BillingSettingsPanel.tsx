@@ -2,11 +2,10 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import {
   fetchCreditPackages,
   fetchCreditWallet,
-  redeemPromoCode,
   type CreditPackageItem,
   type CreditWalletSummary,
 } from "@/lib/eli-api";
@@ -30,13 +29,6 @@ export function BillingSettingsPanel() {
   const [wallet, setWallet] = useState<CreditWalletSummary | null>(null);
   const [packages, setPackages] = useState<CreditPackageItem[]>([]);
   const [loading, setLoading] = useState(true);
-
-  const [promoCode, setPromoCode] = useState("");
-  const [redeeming, setRedeeming] = useState(false);
-  const [promoMsg, setPromoMsg] = useState<{
-    type: "ok" | "err";
-    text: string;
-  } | null>(null);
 
   const loadAll = useCallback(async () => {
     try {
@@ -63,28 +55,6 @@ export function BillingSettingsPanel() {
       window.removeEventListener("eli-history-updated", handler);
     };
   }, [loadAll]);
-
-  const handleRedeem = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = promoCode.trim();
-    if (!trimmed || redeeming) return;
-    setRedeeming(true);
-    setPromoMsg(null);
-    try {
-      const res = await redeemPromoCode(trimmed);
-      setPromoCode("");
-      if (res.wallet) setWallet(res.wallet);
-      setPromoMsg({ type: "ok", text: res.message });
-      loadAll();
-    } catch {
-      setPromoMsg({
-        type: "err",
-        text: "This promo code is invalid or expired.",
-      });
-    } finally {
-      setRedeeming(false);
-    }
-  };
 
   const dividerClass = isLight ? "border-[#e5e7eb]" : "border-[#232528]";
 
@@ -193,68 +163,7 @@ export function BillingSettingsPanel() {
               isLight ? "text-[#6b7280]" : "text-[#8b949e]"
             }`}
           >
-            {wallet.free_credits} monthly · {bonusAndPurchased} bonus &amp; top-up
-          </p>
-        )}
-      </section>
-
-      {/* Promo Code */}
-      <section className="py-7">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h3
-              className={`text-[14.5px] font-semibold ${
-                isLight ? "text-[#111827]" : "text-white"
-              }`}
-            >
-              Promo code
-            </h3>
-            <p
-              className={`mt-0.5 text-[13px] ${
-                isLight ? "text-[#6b7280]" : "text-[#8b949e]"
-              }`}
-            >
-              Apply a promo code to add credits to your balance.
-            </p>
-          </div>
-        </div>
-
-        <form onSubmit={handleRedeem} className="mt-3.5 flex gap-2 max-w-md">
-          <input
-            type="text"
-            value={promoCode}
-            onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
-            placeholder="Enter code"
-            maxLength={64}
-            className={`flex-1 rounded-xl border px-3.5 py-2 text-[13.5px] font-mono uppercase tracking-wide outline-none transition-colors ${
-              isLight
-                ? "bg-white border-[#d1d5db] text-[#111827] placeholder:text-[#9ca3af] focus:border-[#0d9488]"
-                : "bg-[#141618] border-[#2c3036] text-white placeholder:text-[#6e7681] focus:border-[#2dd4bf]"
-            }`}
-          />
-          <button
-            type="submit"
-            disabled={!promoCode.trim() || redeeming}
-            className="rounded-xl bg-[#0d9488] hover:bg-[#0f766e] disabled:opacity-50 text-white text-[13.5px] font-medium px-4 py-2 transition-colors cursor-pointer shrink-0"
-          >
-            {redeeming ? "Applying..." : "Apply"}
-          </button>
-        </form>
-
-        {promoMsg && (
-          <p
-            className={`mt-2.5 text-[12.5px] flex items-center gap-1.5 ${
-              promoMsg.type === "ok"
-                ? isLight
-                  ? "text-[#0f766e]"
-                  : "text-[#2dd4bf]"
-                : isLight
-                ? "text-red-600"
-                : "text-red-400"
-            }`}
-          >
-            {promoMsg.type === "ok" && <Check className="size-3.5 shrink-0" />}
-            <span>{promoMsg.text}</span>
+            {wallet.free_credits} monthly · {bonusAndPurchased} bonus
           </p>
         )}
       </section>

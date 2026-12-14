@@ -198,13 +198,13 @@ export function SettingsSubLayout({
               <span>Account</span>
             </Link>
 
-            {/* Billing -> /settings/billing */}
+            {/* Credits -> /settings/billing */}
             <Link
               href="/settings/billing"
               className={navLinkClass(activeSection === "billing")}
             >
               <CreditCard className="size-[16px] md:size-[17px] shrink-0" />
-              <span>Billing</span>
+              <span>Credits</span>
             </Link>
 
             {/* Shared links -> /settings/shared */}

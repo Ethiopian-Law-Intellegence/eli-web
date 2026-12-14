@@ -113,7 +113,7 @@ export function Header({
         {!loading && authenticated && creditBalance !== null && (
           <Link
             href="/settings/billing"
-            title="Billing"
+            title="Credits"
             className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-semibold tabular-nums transition-colors ${
               creditBalance === 0
                 ? isLight

@@ -54,10 +54,10 @@ export function CreditLimitCard({
             }`}
           >
             {isDeepShort
-              ? "Switch to Fast mode to continue this research, or visit Billing."
+              ? "Switch to Fast mode to continue this research, or view your Credits."
               : resetLabel
-              ? `Your monthly credits refresh on ${resetLabel}. Visit Billing to apply a promo code.`
-              : "Your monthly credits will refresh next cycle. Visit Billing to apply a promo code."}
+              ? `Your monthly credits refresh on ${resetLabel}.`
+              : "Your monthly credits will refresh next cycle."}
           </p>
         </div>
 
@@ -81,7 +81,7 @@ export function CreditLimitCard({
                 : "bg-[#0d9488] hover:bg-[#0f766e] text-white"
             }`}
           >
-            Open Billing
+            View Credits
           </Link>
         </div>
       </div>

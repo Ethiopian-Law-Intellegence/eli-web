@@ -35,7 +35,7 @@ export function HowCreditsWorkView() {
           }`}
         >
           <ArrowLeft className="size-3.5" />
-          <span>Back to billing</span>
+          <span>Back to credits</span>
         </Link>
 
         <h2
@@ -59,11 +59,11 @@ export function HowCreditsWorkView() {
 
         <div className="py-4">
           <p className={`text-[14px] font-medium ${heading}`}>
-            Top-up &amp; promo credits
+            Bonus credits
           </p>
           <p className={`mt-1 text-[13.5px] leading-relaxed ${muted}`}>
             Never expire. Monthly credits are always used first before touching
-            your top-up balance.
+            your bonus balance.
           </p>
         </div>
       </section>
