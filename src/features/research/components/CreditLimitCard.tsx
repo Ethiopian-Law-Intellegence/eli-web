@@ -72,7 +72,7 @@ export function CreditLimitCard({
             </button>
           )}
           <Link
-            href="/settings/billing"
+            href="/settings/credits"
             className={`inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-[13.5px] font-medium transition-colors ${
               isDeepShort && onSwitchToFast
                 ? isLight

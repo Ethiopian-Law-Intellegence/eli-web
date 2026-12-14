@@ -29,7 +29,7 @@ export function HowCreditsWorkView() {
     <div className="space-y-8">
       <div>
         <Link
-          href="/settings/billing"
+          href="/settings/credits"
           className={`inline-flex items-center gap-1.5 text-[13px] font-medium transition-colors ${muted} ${
             isLight ? "hover:text-[#111827]" : "hover:text-white"
           }`}

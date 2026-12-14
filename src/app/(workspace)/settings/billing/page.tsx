@@ -1,6 +1,5 @@
-import React from "react";
-import { SettingsTabContent } from "@/features/settings/components/SettingsView";
+import { redirect } from "next/navigation";
 
-export default function SettingsBillingPage() {
-  return <SettingsTabContent activeSection="billing" />;
+export default function SettingsBillingRedirect() {
+  redirect("/settings/credits");
 }

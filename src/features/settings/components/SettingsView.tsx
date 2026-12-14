@@ -105,7 +105,7 @@ export function SettingsSubLayout({
   const activeSection: SettingsTab =
     pathname.includes("/account")
       ? "accounts"
-      : pathname.includes("/billing")
+      : pathname.includes("/credits") || pathname.includes("/billing")
       ? "billing"
       : pathname.includes("/shared")
       ? "shared"
@@ -198,9 +198,9 @@ export function SettingsSubLayout({
               <span>Account</span>
             </Link>
 
-            {/* Credits -> /settings/billing */}
+            {/* Credits -> /settings/credits */}
             <Link
-              href="/settings/billing"
+              href="/settings/credits"
               className={navLinkClass(activeSection === "billing")}
             >
               <CreditCard className="size-[16px] md:size-[17px] shrink-0" />

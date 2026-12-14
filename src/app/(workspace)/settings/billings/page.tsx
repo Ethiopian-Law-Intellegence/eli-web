@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
-export default function SettingsBillingsPage() {
-  redirect("/settings/general");
+export default function SettingsBillingsRedirect() {
+  redirect("/settings/credits");
 }

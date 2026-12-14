@@ -112,7 +112,7 @@ export function Header({
       <div className="flex items-center gap-2.5 shrink-0">
         {!loading && authenticated && creditBalance !== null && (
           <Link
-            href="/settings/billing"
+            href="/settings/credits"
             title="Credits"
             className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-semibold tabular-nums transition-colors ${
               creditBalance === 0

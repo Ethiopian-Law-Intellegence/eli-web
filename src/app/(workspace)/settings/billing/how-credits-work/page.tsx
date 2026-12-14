@@ -1,6 +1,5 @@
-import React from "react";
-import { HowCreditsWorkView } from "@/features/settings/components/HowCreditsWorkView";
+import { redirect } from "next/navigation";
 
-export default function HowCreditsWorkPage() {
-  return <HowCreditsWorkView />;
+export default function SettingsBillingHowCreditsWorkRedirect() {
+  redirect("/settings/credits/how-credits-work");
 }

@@ -99,7 +99,7 @@ export function BillingSettingsPanel() {
           </div>
 
           <Link
-            href="/settings/billing/how-credits-work"
+            href="/settings/credits/how-credits-work"
             className={`inline-flex items-center gap-1 text-[13px] font-medium transition-colors ${
               isLight
                 ? "text-[#0f766e] hover:text-[#0d9488]"
