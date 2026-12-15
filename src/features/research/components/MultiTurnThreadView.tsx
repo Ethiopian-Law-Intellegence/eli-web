@@ -581,6 +581,7 @@ export function MultiTurnThreadView({
                     }
                     isStreaming={turn.isStreaming}
                     statusStep={turn.statusStep}
+                    plan={turn.plan}
                     streamedAuthorities={turn.authorities}
                     retrievalMs={turn.retrievalMs}
                     streamedText={turn.streamedText}

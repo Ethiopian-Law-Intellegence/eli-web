@@ -10,6 +10,7 @@ import {
   Copy,
   FileText,
   RotateCcw,
+  Search,
   ThumbsDown,
   ThumbsUp,
   Undo2,
@@ -22,6 +23,7 @@ import {
   type LegalAnswer,
   type RetrievedPassage,
   type SavedResearchDetail,
+  type StreamPlanPayload,
   type StreamStatusPayload,
   type VerifiedCitation,
 } from "@/lib/eli-api";
@@ -43,6 +45,7 @@ interface LiveResearchViewProps {
   attachedDocCodes?: string[];
   isStreaming: boolean;
   statusStep: StreamStatusPayload | null;
+  plan?: StreamPlanPayload | null;
   streamedAuthorities: RetrievedPassage[];
   retrievalMs: number | null;
   streamedText?: string;
@@ -69,18 +72,29 @@ function formatPassageRefBadge(p: RetrievedPassage): string | null {
 
 function getHumanStatusLabel(
   statusStep: StreamStatusPayload | null,
-  hasPassages: boolean
+  hasPassages: boolean,
+  subQuestionCount = 0,
+  passageCount = 0,
+  hasStreamedText = false
 ): string {
   const phase = statusStep?.phase;
-  if (hasPassages) {
-    if (phase === "auditing") return "Checking amendments and precedents...";
-    if (phase === "verifying") return "Verifying citations...";
-    return "Drafting answer...";
+  if (hasStreamedText) {
+    return passageCount > 0
+      ? `Writing from ${passageCount} verified Ethiopian ${passageCount === 1 ? "source" : "sources"}...`
+      : "Writing verified answer...";
   }
-  if (phase === "planning") return "Reviewing context...";
-  if (phase === "auditing") return "Checking amendments and precedents...";
-  if (phase === "drafting") return "Drafting answer...";
-  return "Searching Ethiopian laws...";
+  if (hasPassages) {
+    if (phase === "auditing") return "Verifying amendments & repealed laws...";
+    if (phase === "verifying") return "Finalizing verified citations...";
+    return `Synthesizing ${passageCount} Ethiopian legal ${passageCount === 1 ? "source" : "sources"}...`;
+  }
+  if (phase === "auditing") return "Verifying amendments & repealed laws...";
+  if (phase === "retrieving" && subQuestionCount > 1) {
+    return `Searching ${subQuestionCount} legal angles across Ethiopian law...`;
+  }
+  if (phase === "planning") return "Mapping legal issues & applicable Ethiopian laws...";
+  if (phase === "drafting") return "Drafting cited analysis...";
+  return "Searching proclamations, codes & Cassation precedents...";
 }
 
 function formatCitationSubtitle(cit: VerifiedCitation, short = false): string {
@@ -106,6 +120,7 @@ export function LiveResearchView({
   attachedDocCodes,
   isStreaming,
   statusStep,
+  plan,
   streamedAuthorities,
   retrievalMs,
   streamedText,
@@ -122,14 +137,16 @@ export function LiveResearchView({
   const [copiedAnswer, setCopiedAnswer] = useState(false);
   const [feedback, setFeedback] = useState<"up" | "down" | null>(null);
 
-  // Auto-open while streaming so progress is visible; auto-collapse once answer arrives
+  // Auto-open while researching; auto-collapse as soon as live answer tokens begin streaming
   useEffect(() => {
-    if (isStreaming) {
-      setIsStepsOpen(true);
+    if (streamedText && streamedText.length > 0) {
+      setIsStepsOpen(false);
     } else if (answer?.answer_markdown) {
       setIsStepsOpen(false);
+    } else if (isStreaming) {
+      setIsStepsOpen(true);
     }
-  }, [isStreaming, answer?.answer_markdown]);
+  }, [isStreaming, streamedText, answer?.answer_markdown]);
 
   const effectiveDocCodes =
     attachedDocCodes && attachedDocCodes.length > 0
@@ -346,7 +363,13 @@ export function LiveResearchView({
           >
             <span>
               {isStreaming
-                ? getHumanStatusLabel(statusStep, passages.length > 0)
+                ? getHumanStatusLabel(
+                    statusStep,
+                    passages.length > 0,
+                    plan?.sub_questions?.length ?? 0,
+                    passages.length,
+                    Boolean(streamedText && streamedText.length > 0)
+                  )
                 : `Based on ${passages.length || groupedCitations.length} verified ${
                     (passages.length || groupedCitations.length) === 1
                       ? "source"
@@ -369,6 +392,34 @@ export function LiveResearchView({
                 : "border-[#232528] bg-[#16181a] text-[#cbd5e1]"
             }`}
           >
+            {/* Step 1: Research angles (shown immediately once planner finishes) */}
+            {plan && plan.sub_questions && plan.sub_questions.length > 1 && (
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <Check className="size-3.5 text-[#10b981] shrink-0" />
+                  <span className="font-medium">
+                    Researching {plan.sub_questions.length} legal angles
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-1.5 pl-5">
+                  {plan.sub_questions.map((sq, i) => (
+                    <span
+                      key={`${i}-${sq.slice(0, 20)}`}
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11.5px] max-w-full ${
+                        isLight
+                          ? "bg-white/90 border-[#e2e8f0] text-[#475569]"
+                          : "bg-[#1c1f24] border-[#2a3038] text-[#94a3b8]"
+                      }`}
+                    >
+                      <Search className="size-3 text-[#0d9488] shrink-0" />
+                      <span className="truncate max-w-[260px]">{sq}</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Step 2: Searching / Found Ethiopian legal sources */}
             {passages.length === 0 ? (
               <div className="flex items-center gap-2">
                 <SeberLoader
@@ -376,7 +427,13 @@ export function LiveResearchView({
                   className={isLight ? "text-[#1C2429]" : "text-white"}
                 />
                 <span className="font-medium">
-                  {getHumanStatusLabel(statusStep, false)}
+                  {getHumanStatusLabel(
+                    statusStep,
+                    false,
+                    plan?.sub_questions?.length ?? 0,
+                    0,
+                    false
+                  )}
                 </span>
               </div>
             ) : (
@@ -433,7 +490,13 @@ export function LiveResearchView({
                       className={isLight ? "text-[#1C2429]" : "text-white"}
                     />
                     <span className="font-medium">
-                      {getHumanStatusLabel(statusStep, true)}
+                      {getHumanStatusLabel(
+                        statusStep,
+                        true,
+                        plan?.sub_questions?.length ?? 0,
+                        passages.length,
+                        Boolean(streamedText && streamedText.length > 0)
+                      )}
                     </span>
                   </div>
                 )}
