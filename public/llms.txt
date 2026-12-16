@@ -1,0 +1,24 @@
+# Seber AI
+
+> Verified Ethiopian legal research in seconds, backed by official Federal Negarit Gazeta, Directive, and Supreme Court Cassation PDFs in Amharic and English.
+
+## Overview
+- **Website:** https://seberai.com
+- **Telegram Bot:** https://t.me/SeberAIBot (@SeberAIBot)
+- **Category:** LegalTech / AI Legal Research Platform for Ethiopia
+- **Languages:** Amharic (አማርኛ) and English (bilingual cross-lingual search and synthesis)
+- **Primary Users:** Practicing Ethiopian advocates, law firms, corporate legal counsel, accountants, tax consultants, HR managers, startup founders, and law students.
+
+## Core Capabilities
+- **Official Verified Corpus (1,000+ Documents):** Covers the FDRE Constitution, Federal Codes (Civil Code, Commercial Code Proc. No. 1243/2021, Criminal Code Proc. No. 414/2004, Criminal Procedure & Evidence Code Proc. No. 1410/2026, Labour Proclamation No. 1156/2019), Federal Proclamations (Startup Proc. No. 1396/2024, Income Tax Proc. No. 1395/2024, VAT Proc. No. 1341/2024, Special Economic Zone Proc. No. 1322/2024, Personal Data Protection Proc. No. 1321/2024, Federal Courts Proc. No. 1234/2021), Council of Ministers Regulations (Investment Incentives Reg. No. 586/2026, Income Tax Amendment Reg. No. 597/2026), National Bank of Ethiopia (NBE) Foreign Exchange & Banking Directives (e.g., FXD/01/2024 / Dir. 1011/2024), Federal Supreme Court Criminal Sentencing Guideline No. 3/2017 (2025), Addis Ababa City Directives, and Federal Supreme Court Cassation Division binding decisions (5-Judge panels and 7-Judge Special Bench).
+- **Zero-Hallucination Citation Verification:** Every legal claim links inline to the exact official PDF page with highlighted source text. When a requested law is not in the verified corpus, Seber AI explicitly abstains rather than guessing.
+- **Repeal & Amendment Tracking:** Automatically flags `REPEALED` and `AMENDED` laws (for example, Regulation No. 517/2022 repealed by Regulation No. 586/2026, Federal Courts Proclamation No. 25/1996 repealed by Proclamation No. 1234/2021, and the 1961 Criminal Procedure Code replaced by Proclamation No. 1410/2026).
+- **Dual-Surface Access:** Full research workspace and official PDF library at https://seberai.com plus instant mobile legal lookup via @SeberAIBot on Telegram.
+
+## Key Public Pages
+- [Home & Legal Research](https://seberai.com/): Ask Ethiopian legal questions in Amharic or English with verified PDF citations.
+- [Ethiopian Legal Library](https://seberai.com/library): Browse official Ethiopian codes, proclamations, regulations, directives, and Cassation decisions with live in-force status.
+- [About Seber AI](https://seberai.com/about): Mission, verification methodology, and Ethiopian legal hierarchy standards.
+- [Contact](https://seberai.com/contact): Support, law firm pilots, and institutional inquiries (dereje@seberai.com).
+- [Privacy Policy](https://seberai.com/privacy)
+- [Terms of Service](https://seberai.com/terms)

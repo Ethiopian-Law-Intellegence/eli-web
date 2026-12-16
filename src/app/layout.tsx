@@ -67,6 +67,9 @@ export const metadata: Metadata = {
       "max-snippet": -1,
     },
   },
+  verification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+    ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }
+    : undefined,
 };
 
 const structuredData = {
@@ -78,6 +81,19 @@ const structuredData = {
       name: SITE_NAME,
       url: SITE_URL,
       logo: `${SITE_URL}/icon.svg`,
+      email: "dereje@seberai.com",
+      founder: {
+        "@type": "Person",
+        name: "Dereje Seifu",
+      },
+      areaServed: {
+        "@type": "Country",
+        name: "Ethiopia",
+      },
+      sameAs: [
+        "https://t.me/SeberAIBot",
+        "https://www.linkedin.com/company/seberai",
+      ],
     },
     {
       "@type": "WebSite",
@@ -89,15 +105,66 @@ const structuredData = {
       publisher: { "@id": `${SITE_URL}/#organization` },
     },
     {
-      "@type": "WebApplication",
+      "@type": "SoftwareApplication",
       "@id": `${SITE_URL}/#app`,
       name: SITE_NAME,
       url: SITE_URL,
       applicationCategory: "ReferenceApplication",
-      operatingSystem: "Web",
+      operatingSystem: "Web, Telegram",
       description: DEFAULT_DESCRIPTION,
       inLanguage: ["en", "am"],
+      offers: {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "ETB",
+        description: "Free monthly research credits for Ethiopian legal research.",
+      },
+      featureList: [
+        "Bilingual Amharic and English Ethiopian legal research",
+        "One-click official Federal Negarit Gazeta and Directive PDF verification",
+        "Federal Supreme Court Cassation binding precedents (5-Judge and 7-Judge Special Bench)",
+        "Automated repealed and amended law status warnings",
+        "Unified Web workspace and @SeberAIBot Telegram bot",
+      ],
       publisher: { "@id": `${SITE_URL}/#organization` },
+    },
+    {
+      "@type": "FAQPage",
+      "@id": `${SITE_URL}/#faq`,
+      mainEntity: [
+        {
+          "@type": "Question",
+          name: "What is Seber AI?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "Seber AI is a bilingual (Amharic and English) Ethiopian legal research platform that answers legal, tax, labour, commercial, and criminal law questions with clickable citations to official Ethiopian law PDFs and Federal Supreme Court Cassation decisions.",
+          },
+        },
+        {
+          "@type": "Question",
+          name: "What Ethiopian laws does Seber AI cover?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "Seber AI covers 1,000+ verified Ethiopian legal documents including the FDRE Constitution, Civil Code, Commercial Code (Proc. 1243/2021), Criminal Code (Proc. 414/2004), Criminal Procedure and Evidence Code (Proc. 1410/2026), Labour Proclamation (1156/2019), Tax and Startup Proclamations, Council of Ministers Regulations (including Reg. 586/2026), NBE Directives, Sentencing Guideline No. 3/2017, Addis Ababa Directives, and Federal Supreme Court Cassation volumes.",
+          },
+        },
+        {
+          "@type": "Question",
+          name: "Does Seber AI warn about repealed Ethiopian laws?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "Yes. Seber AI tracks repealed and amended statutes in its legal graph (such as Reg. 517/2022 repealed by Reg. 586/2026 and Proc. 25/1996 repealed by Proc. 1234/2021) so active searches prioritize currently in-force Ethiopian law.",
+          },
+        },
+        {
+          "@type": "Question",
+          name: "Can I use Seber AI on Telegram and in Amharic?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "Yes. Seber AI works in both Amharic and English across the web app at seberai.com and on Telegram via @SeberAIBot, sharing one account, research history, and credit balance.",
+          },
+        },
+      ],
     },
   ],
 };
