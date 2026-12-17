@@ -352,36 +352,46 @@ export function LiveResearchView({
             <SeberLogo size={14} theme={isLight ? "light" : "dark"} />
           </div>
 
-          <button
-            type="button"
-            onClick={() => setIsStepsOpen((v) => !v)}
-            className={`flex items-center gap-1.5 text-[13px] font-medium cursor-pointer transition-colors ${
-              isLight
-                ? "text-[#475569] hover:text-[#111827]"
-                : "text-[#9ca3af] hover:text-white"
-            }`}
-          >
-            <span>
-              {isStreaming
-                ? getHumanStatusLabel(
-                    statusStep,
-                    passages.length > 0,
-                    plan?.sub_questions?.length ?? 0,
-                    passages.length,
-                    Boolean(streamedText && streamedText.length > 0)
-                  )
-                : `Based on ${passages.length || groupedCitations.length} verified ${
-                    (passages.length || groupedCitations.length) === 1
-                      ? "source"
-                      : "sources"
-                  }`}
+          {isStreaming || (passages.length || groupedCitations.length) > 0 ? (
+            <button
+              type="button"
+              onClick={() => setIsStepsOpen((v) => !v)}
+              className={`flex items-center gap-1.5 text-[13px] font-medium cursor-pointer transition-colors ${
+                isLight
+                  ? "text-[#475569] hover:text-[#111827]"
+                  : "text-[#9ca3af] hover:text-white"
+              }`}
+            >
+              <span>
+                {isStreaming
+                  ? getHumanStatusLabel(
+                      statusStep,
+                      passages.length > 0,
+                      plan?.sub_questions?.length ?? 0,
+                      passages.length,
+                      Boolean(streamedText && streamedText.length > 0)
+                    )
+                  : `Based on ${passages.length || groupedCitations.length} verified ${
+                      (passages.length || groupedCitations.length) === 1
+                        ? "source"
+                        : "sources"
+                    }`}
+              </span>
+              {isStepsOpen ? (
+                <ChevronUp className="size-3.5 opacity-70" />
+              ) : (
+                <ChevronDown className="size-3.5 opacity-70" />
+              )}
+            </button>
+          ) : (
+            <span
+              className={`text-[13px] font-medium ${
+                isLight ? "text-[#475569]" : "text-[#9ca3af]"
+              }`}
+            >
+              Seber AI
             </span>
-            {isStepsOpen ? (
-              <ChevronUp className="size-3.5 opacity-70" />
-            ) : (
-              <ChevronDown className="size-3.5 opacity-70" />
-            )}
-          </button>
+          )}
         </div>
 
         {isStepsOpen && (passages.length > 0 || isStreaming) && (
@@ -574,29 +584,6 @@ export function LiveResearchView({
               <span>Retry</span>
             </button>
           )}
-        </div>
-      )}
-
-      {/* Abstention Warning */}
-      {answer?.abstained && (
-        <div
-          className={`ml-0 sm:ml-9 rounded-xl border px-3.5 sm:px-4 py-2.5 text-sm flex items-start gap-2.5 ${
-            isLight
-              ? "border-amber-200 bg-amber-50 text-amber-900"
-              : "border-amber-900 bg-amber-950/40 text-amber-200"
-          }`}
-        >
-          <AlertTriangle className="size-4 shrink-0 mt-0.5" />
-          <div>
-            <p className="font-semibold text-[13.5px]">
-              Limited Legal Sources Found
-            </p>
-            {answer.abstention_reason && !answer.answer_markdown?.trim() && (
-              <p className="text-xs mt-1 opacity-90">
-                {answer.abstention_reason}
-              </p>
-            )}
-          </div>
         </div>
       )}
 
