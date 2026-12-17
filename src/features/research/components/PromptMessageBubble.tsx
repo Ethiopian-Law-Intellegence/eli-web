@@ -5,8 +5,10 @@ import {
   AtSign,
   BookOpen,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Copy,
   Pencil,
   RotateCcw,
@@ -48,7 +50,9 @@ export function PromptMessageBubble({
 }: PromptMessageBubbleProps) {
   const isLight = resolvedTheme === "light";
   const [copied, setCopied] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  const isLongQuery = query.length > 480 || query.split("\n").length > 8;
   const [draftQuery, setDraftQuery] = useState(query);
   const [draftDocs, setDraftDocs] = useState<CorpusDocumentItem[]>([]);
   const [resolvedDocs, setResolvedDocs] = useState<CorpusDocumentItem[]>([]);
@@ -277,7 +281,34 @@ export function PromptMessageBubble({
             })}
           </div>
         )}
-        {query}
+        <div
+          className={`whitespace-pre-wrap break-words ${
+            isLongQuery && !isExpanded ? "line-clamp-6" : ""
+          }`}
+        >
+          {query}
+        </div>
+        {isLongQuery && (
+          <button
+            type="button"
+            onClick={() => setIsExpanded((prev) => !prev)}
+            className={`mt-2 inline-flex items-center gap-1 text-[12px] font-medium transition-colors cursor-pointer ${
+              isLight
+                ? "text-[#0f766e] hover:text-[#115e59]"
+                : "text-[#5eead4] hover:text-[#99f6e4]"
+            }`}
+          >
+            {isExpanded ? (
+              <>
+                Show less <ChevronUp className="size-3.5" />
+              </>
+            ) : (
+              <>
+                Show more <ChevronDown className="size-3.5" />
+              </>
+            )}
+          </button>
+        )}
       </div>
 
       {/* Claude-Style Action Bar: always tappable on mobile, hover-revealed on desktop */}
