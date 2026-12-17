@@ -9,38 +9,28 @@ interface SuggestionChipsProps {
 
 const ETHIOPIAN_STARTER_PROMPTS = [
   {
-    label: "Constitution Amendment",
+    label: "Startup Tax Exemptions",
     query:
-      "What is the constitutional procedure for amending the FDRE Constitution under Articles 104 and 105?",
+      "What tax exemptions and incentives are available for designated startups under Ethiopian Startup Proclamation No. 1396/2024?",
   },
   {
-    label: "Capital Market",
-    query:
-      "What are the powers of the Ethiopian Capital Market Authority and licensing requirements under Proclamation No. 1248/2021?",
-  },
-  {
-    label: "Land Rights Art. 40",
-    query:
-      "Under Article 40 of the FDRE Constitution, who owns land in Ethiopia and can it be sold?",
-  },
-  {
-    label: "Bank Foreclosure",
-    query:
-      "Under Proclamation No. 97/1998, what notice period must a bank give before selling mortgaged property by auction?",
-  },
-  {
-    label: "Foreign Exchange Rules",
+    label: "NBE Foreign Exchange Rules",
     query:
       "What are the key rules for foreign currency accounts and remittances under NBE Foreign Exchange Directive FXD/01/2024 and its 2026 amendments?",
   },
   {
-    label: "Cassation 29181",
-    query: "ሰ/መ/ቁ 29181 ምን ወሰነ?",
+    label: "Cassation: Legitimate Defense",
+    query:
+      "What are the binding Federal Supreme Court Cassation Division requirements for legitimate defense and proportionality under the Ethiopian Criminal Code?",
   },
   {
     label: "በአማርኛ · ንግድ ሕግ (PLC)",
     query:
       "በአዲሱ የኢትዮጵያ ንግድ ሕግ (አዋጅ ቁጥር 1243/2013) መሠረት ኃላፊነቱ የተወሰነ የግል ማኅበር (PLC) ለማቋቋም የሚያስፈልጉ መስፈርቶች ምንድን ናቸው?",
+  },
+  {
+    label: "What can Seber AI do?",
+    query: "What can you do?",
   },
 ];
 
