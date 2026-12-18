@@ -304,6 +304,17 @@ export type FeedbackReason =
   | "INCOMPLETE";
 
 
+export type PreferredLanguageCode =
+  | "auto"
+  | "en"
+  | "am"
+  | "om"
+  | "ti"
+  | "so"
+  | "sid"
+  | "aa"
+  | "wal";
+
 export interface AuthenticatedUser {
   id: string;
   full_name: string;
@@ -314,7 +325,7 @@ export interface AuthenticatedUser {
   kyc_status: "UNVERIFIED" | "FAYDA_VERIFIED" | "BAR_VERIFIED" | string;
   fayda_verified_at: string | null;
   telegram_username: string | null;
-  preferred_language?: "auto" | "en" | "am";
+  preferred_language?: PreferredLanguageCode;
   default_jurisdiction?: string;
   providers: string[];
 }

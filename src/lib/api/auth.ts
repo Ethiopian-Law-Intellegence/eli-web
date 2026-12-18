@@ -3,6 +3,7 @@
 import { ELI_API_BASE } from "./config";
 import type {
   AuthMeResponse,
+  PreferredLanguageCode,
   TelegramChallengeStatusResponse,
   TelegramInitResponse,
   TelegramWidgetAuthPayload,
@@ -20,11 +21,9 @@ export async function fetchAuthMe(): Promise<AuthMeResponse> {
 
 export async function updateUserPreferences(
   prefs:
-    | "auto"
-    | "en"
-    | "am"
+    | PreferredLanguageCode
     | {
-        preferred_language?: "auto" | "en" | "am";
+        preferred_language?: PreferredLanguageCode;
         default_jurisdiction?: string;
       }
 ): Promise<AuthMeResponse> {

@@ -218,7 +218,7 @@ export function GeneralSettingsPanel() {
                 }
               >
                 <SelectGroup>
-                  <SelectLabel>Available</SelectLabel>
+                  <SelectLabel>Response Languages</SelectLabel>
                   {ETHIOPIAN_LANGUAGES.filter((l) => l.available).map((lang) => (
                     <SelectItem
                       key={lang.code}
@@ -235,26 +235,32 @@ export function GeneralSettingsPanel() {
                     </SelectItem>
                   ))}
                 </SelectGroup>
-                <SelectSeparator />
-                <SelectGroup>
-                  <SelectLabel>Other Ethiopian Languages</SelectLabel>
-                  {ETHIOPIAN_LANGUAGES.filter((l) => !l.available).map((lang) => (
-                    <SelectItem
-                      key={lang.code}
-                      value={lang.code}
-                      disabled
-                      className={
-                        isLight
-                          ? "focus:bg-[#f0fdfa] focus:text-[#0f766e]"
-                          : "focus:bg-[#1f2937] focus:text-[#2dd4bf]"
-                      }
-                    >
-                      {lang.nativeLabel
-                        ? `${lang.label} / ${lang.nativeLabel} (Coming soon)`
-                        : `${lang.label} (Coming soon)`}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
+                {ETHIOPIAN_LANGUAGES.some((l) => !l.available) && (
+                  <>
+                    <SelectSeparator />
+                    <SelectGroup>
+                      <SelectLabel>Other Ethiopian Languages</SelectLabel>
+                      {ETHIOPIAN_LANGUAGES.filter((l) => !l.available).map(
+                        (lang) => (
+                          <SelectItem
+                            key={lang.code}
+                            value={lang.code}
+                            disabled
+                            className={
+                              isLight
+                                ? "focus:bg-[#f0fdfa] focus:text-[#0f766e]"
+                                : "focus:bg-[#1f2937] focus:text-[#2dd4bf]"
+                            }
+                          >
+                            {lang.nativeLabel
+                              ? `${lang.label} / ${lang.nativeLabel} (Coming soon)`
+                              : `${lang.label} (Coming soon)`}
+                          </SelectItem>
+                        )
+                      )}
+                    </SelectGroup>
+                  </>
+                )}
               </SelectContent>
             </Select>
             <p

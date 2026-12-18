@@ -3,10 +3,19 @@
 import { useCallback, useEffect, useState } from "react";
 import { updateUserPreferences } from "@/lib/eli-api";
 
-export type ResponseLanguage = "auto" | "en" | "am";
+export type ResponseLanguage =
+  | "auto"
+  | "en"
+  | "am"
+  | "om"
+  | "ti"
+  | "so"
+  | "sid"
+  | "aa"
+  | "wal";
 
 export interface LanguageOption {
-  readonly code: string;
+  readonly code: ResponseLanguage;
   readonly label: string;
   readonly nativeLabel?: string;
   readonly available: boolean;
@@ -16,17 +25,27 @@ export const ETHIOPIAN_LANGUAGES: readonly LanguageOption[] = [
   { code: "auto", label: "Auto (Match my question)", available: true },
   { code: "en", label: "English", available: true },
   { code: "am", label: "Amharic", nativeLabel: "አማርኛ", available: true },
-  { code: "om", label: "Afaan Oromo", available: false },
-  { code: "ti", label: "Tigrigna", nativeLabel: "ትግርኛ", available: false },
-  { code: "so", label: "Somali", nativeLabel: "Af-Soomaali", available: false },
-  { code: "sid", label: "Sidama", nativeLabel: "Sidaamu Afoo", available: false },
-  { code: "aa", label: "Afar", nativeLabel: "Qafaraf", available: false },
-  { code: "wal", label: "Wolaytta", available: false },
+  { code: "om", label: "Afaan Oromo", available: true },
+  { code: "ti", label: "Tigrigna", nativeLabel: "ትግርኛ", available: true },
+  { code: "so", label: "Somali", nativeLabel: "Af-Soomaali", available: true },
+  { code: "sid", label: "Sidama", nativeLabel: "Sidaamu Afoo", available: true },
+  { code: "aa", label: "Afar", nativeLabel: "Qafaraf", available: true },
+  { code: "wal", label: "Wolaytta", available: true },
 ];
 
 const STORAGE_KEY = "eli-response-language";
 const CHANGE_EVENT = "eli-language-changed";
-const VALID_CODES = new Set<ResponseLanguage>(["auto", "en", "am"]);
+const VALID_CODES = new Set<ResponseLanguage>([
+  "auto",
+  "en",
+  "am",
+  "om",
+  "ti",
+  "so",
+  "sid",
+  "aa",
+  "wal",
+]);
 
 export function getStoredResponseLanguage(): ResponseLanguage {
   if (typeof window === "undefined") return "auto";

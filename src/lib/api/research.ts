@@ -8,6 +8,7 @@ import type {
   PassageDetail,
   PendingNewSession,
   PendingResearchDraft,
+  PreferredLanguageCode,
   ResearchHistoryItem,
   ResearchMode,
   ResearchSessionDetail,
@@ -63,7 +64,7 @@ export async function streamResearchAnswer(
     mode?: ResearchMode;
     docCodes?: string[];
     jurisdictionCodes?: string[];
-    responseLanguage?: "auto" | "en" | "am";
+    responseLanguage?: PreferredLanguageCode;
     signal?: AbortSignal;
   }
 ): Promise<void> {
