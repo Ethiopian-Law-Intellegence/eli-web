@@ -536,6 +536,22 @@ export function Sidebar({
           } ${isLight ? "text-[#94a3b8]" : "text-[#636b76]"}`}
         >
           <Link
+            href="/cassation"
+            onClick={onNavigate}
+            className={isLight ? "hover:text-[#475569]" : "hover:text-[#9ca3af]"}
+          >
+            Cassation
+          </Link>
+          <span>·</span>
+          <Link
+            href="/proclamations"
+            onClick={onNavigate}
+            className={isLight ? "hover:text-[#475569]" : "hover:text-[#9ca3af]"}
+          >
+            Laws
+          </Link>
+          <span>·</span>
+          <Link
             href="/about"
             onClick={onNavigate}
             className={isLight ? "hover:text-[#475569]" : "hover:text-[#9ca3af]"}

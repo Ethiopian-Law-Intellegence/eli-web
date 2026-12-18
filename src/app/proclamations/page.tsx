@@ -123,19 +123,42 @@ export default async function ProclamationsHubPage() {
 
         <div className="space-y-10">
           {GROUPS.map((group) => {
-            const items = statutoryDocs.filter(
-              (d) => d.hierarchy_level === group.level
-            );
-            if (items.length === 0) return null;
+            const allGroupItems = statutoryDocs
+              .filter((d) => d.hierarchy_level === group.level)
+              .sort((a, b) => {
+                // Prioritize IN_FORCE, Codes, and newest enactments first
+                const statusDiff =
+                  (a.legal_status === "REPEALED" ? 1 : 0) -
+                  (b.legal_status === "REPEALED" ? 1 : 0);
+                if (statusDiff !== 0) return statusDiff;
+                const codeDiff =
+                  (b.doc_code.includes("-CODE-") ? 1 : 0) -
+                  (a.doc_code.includes("-CODE-") ? 1 : 0);
+                if (codeDiff !== 0) return codeDiff;
+                return (b.publication_date || "").localeCompare(
+                  a.publication_date || ""
+                );
+              });
+            if (allGroupItems.length === 0) return null;
+            const maxVisible = group.level === 2 ? 48 : 30;
+            const items = allGroupItems.slice(0, maxVisible);
             return (
               <section key={group.level} className="space-y-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#1f2328] pb-2">
                   <div>
                     <h2 className="text-lg font-semibold text-white">
-                      {group.title} ({items.length})
+                      {group.title} ({allGroupItems.length})
                     </h2>
                     <p className="text-xs text-[#8b949e]">{group.titleAm}</p>
                   </div>
+                  {allGroupItems.length > items.length && (
+                    <Link
+                      href="/library"
+                      className="text-xs font-medium text-[#2dd4bf] hover:underline"
+                    >
+                      View all {allGroupItems.length} in Library →
+                    </Link>
+                  )}
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {items.map((doc) => {
