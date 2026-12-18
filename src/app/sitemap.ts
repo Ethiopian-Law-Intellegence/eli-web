@@ -1,10 +1,13 @@
 import type { MetadataRoute } from "next";
+import { fetchPublicCorpusDocuments } from "@/lib/public-laws";
 
 const SITE_URL = "https://seberai.com";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export const revalidate = 86400;
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
-  return [
+  const staticEntries: MetadataRoute.Sitemap = [
     {
       url: SITE_URL,
       lastModified: now,
@@ -42,4 +45,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.4,
     },
   ];
+
+  const docs = await fetchPublicCorpusDocuments();
+  const lawEntries: MetadataRoute.Sitemap = docs.map((doc) => ({
+    url: `${SITE_URL}/laws/${encodeURIComponent(doc.doc_code)}`,
+    lastModified: now,
+    changeFrequency: "monthly",
+    priority: doc.hierarchy_level <= 2 || doc.hierarchy_level === 5 ? 0.8 : 0.7,
+  }));
+
+  return [...staticEntries, ...lawEntries];
 }

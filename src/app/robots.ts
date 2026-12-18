@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
 export default function robots(): MetadataRoute.Robots {
-  const publicAllow = ["/", "/about", "/contact", "/privacy", "/terms", "/library", "/llms.txt"];
+  const publicAllow = ["/", "/about", "/contact", "/privacy", "/terms", "/library", "/laws/", "/llms.txt"];
   const privateDisallow = ["/api/", "/s/", "/research/", "/app/", "/settings/"];
   return {
     rules: [
