@@ -304,16 +304,7 @@ export type FeedbackReason =
   | "INCOMPLETE";
 
 
-export type PreferredLanguageCode =
-  | "auto"
-  | "en"
-  | "am"
-  | "om"
-  | "ti"
-  | "so"
-  | "sid"
-  | "aa"
-  | "wal";
+export type PreferredLanguageCode = "auto" | "en" | "am" | "om" | "ti" | "so";
 
 export interface AuthenticatedUser {
   id: string;

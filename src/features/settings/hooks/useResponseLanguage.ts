@@ -3,16 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { updateUserPreferences } from "@/lib/eli-api";
 
-export type ResponseLanguage =
-  | "auto"
-  | "en"
-  | "am"
-  | "om"
-  | "ti"
-  | "so"
-  | "sid"
-  | "aa"
-  | "wal";
+export type ResponseLanguage = "auto" | "en" | "am" | "om" | "ti" | "so";
 
 export interface LanguageOption {
   readonly code: ResponseLanguage;
@@ -28,9 +19,6 @@ export const ETHIOPIAN_LANGUAGES: readonly LanguageOption[] = [
   { code: "om", label: "Afaan Oromo", available: true },
   { code: "ti", label: "Tigrigna", nativeLabel: "ትግርኛ", available: true },
   { code: "so", label: "Somali", nativeLabel: "Af-Soomaali", available: true },
-  { code: "sid", label: "Sidama", nativeLabel: "Sidaamu Afoo", available: true },
-  { code: "aa", label: "Afar", nativeLabel: "Qafaraf", available: true },
-  { code: "wal", label: "Wolaytta", available: true },
 ];
 
 const STORAGE_KEY = "eli-response-language";
@@ -42,9 +30,6 @@ const VALID_CODES = new Set<ResponseLanguage>([
   "om",
   "ti",
   "so",
-  "sid",
-  "aa",
-  "wal",
 ]);
 
 export function getStoredResponseLanguage(): ResponseLanguage {
