@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
+  fetchDocumentTocIndex,
   fetchPublicCorpusDocuments,
   getHierarchyLabel,
   getPublicApiBase,
@@ -63,6 +64,7 @@ export default async function PublicLawPage({ params }: LawPageProps) {
   const { docCode } = await params;
   const { doc, docs } = await resolveLaw(docCode);
   if (!doc) notFound();
+  const tocEntries = await fetchDocumentTocIndex(doc.doc_code);
 
   const primaryTitle = doc.title_en || doc.title_am || doc.doc_code;
   const secondaryTitle = doc.title_en && doc.title_am ? doc.title_am : null;
@@ -228,6 +230,62 @@ export default async function PublicLawPage({ params }: LawPageProps) {
             </Link>
           </div>
         </section>
+
+        {tocEntries.length > 0 && (
+          <section className="space-y-3 pt-2">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-[#8b949e]">
+              {doc.hierarchy_level === 5
+                ? `Indexed Cassation Decisions (${tocEntries.length})`
+                : `Table of Contents / Indexed Articles (${tocEntries.length})`}
+            </h2>
+            <div className="rounded-xl border border-[#22262b] bg-[#14171a] divide-y divide-[#1f2328] max-h-[520px] overflow-y-auto">
+              {tocEntries.map((entry, idx) => {
+                const label = entry.cassation_file_number
+                  ? `Cassation File No. ${entry.cassation_file_number} (ሰ/መ/ቁ ${entry.cassation_file_number})`
+                  : entry.article_number
+                  ? `Article ${entry.article_number}`
+                  : `Section ${idx + 1}`;
+                const heading =
+                  entry.heading_en || entry.heading_am || "";
+                const askPrompt = entry.cassation_file_number
+                  ? `Explain Federal Supreme Court Cassation File No. ${entry.cassation_file_number}`
+                  : entry.article_number
+                  ? `Explain Article ${entry.article_number} of ${primaryTitle}`
+                  : `Summarize ${primaryTitle}`;
+                return (
+                  <div
+                    key={`${idx}-${entry.cassation_file_number || entry.article_number || "s"}`}
+                    className="px-4 py-2.5 flex items-center justify-between gap-3 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <span className="font-mono font-medium text-[#5eead4] mr-2">
+                        {label}
+                      </span>
+                      {heading && (
+                        <span className="text-[#cbd5e1]">{heading}</span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-3 shrink-0">
+                      {entry.pdf_page_start != null && (
+                        <span className="font-mono text-[#8b949e]">
+                          p. {entry.pdf_page_start}
+                        </span>
+                      )}
+                      <Link
+                        href={`/research?law=${encodeURIComponent(
+                          doc.doc_code
+                        )}&q=${encodeURIComponent(askPrompt)}`}
+                        className="text-[#2dd4bf] hover:underline font-medium"
+                      >
+                        Ask AI
+                      </Link>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         {related.length > 0 && (
           <section className="space-y-3 pt-2">

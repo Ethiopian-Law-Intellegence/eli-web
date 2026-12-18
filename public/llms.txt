@@ -17,6 +17,8 @@
 
 ## Key Public Pages
 - [Home & Legal Research](https://seberai.com/): Ask Ethiopian legal questions in Amharic or English with verified PDF citations.
+- [Federal Supreme Court Cassation Decisions (Vol. 1-28 & 7-Judge Bench)](https://seberai.com/cassation): Search and browse official Ethiopian Supreme Court Cassation Bench rulings in Amharic and English with official PDF proof.
+- [Ethiopian Federal Negarit Gazeta Proclamations, Codes & Directives](https://seberai.com/proclamations): Browse 1,000+ verified Ethiopian statutes, codes, regulations, and NBE directives with live In Force and Repealed status.
 - [Ethiopian Legal Library](https://seberai.com/library): Browse official Ethiopian codes, proclamations, regulations, directives, and Cassation decisions with live in-force status.
 - [About Seber AI](https://seberai.com/about): Mission, verification methodology, and Ethiopian legal hierarchy standards.
 - [Contact](https://seberai.com/contact): Support, law firm pilots, and institutional inquiries (dereje@seberai.com).
